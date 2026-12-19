@@ -33,13 +33,17 @@ public final class McpCatalogReader {
     }
 
     public Catalog read() {
-        List<ToolDescriptor> tools = new ArrayList<>();
-        for (JsonNode tool : list("tools/list", "tools")) {
-            tools.add(new ToolDescriptor(tool.path("name").asString(), tool.path("description").asString(""),
+        return catalog(list("tools/list", "tools"));
+    }
+
+    public static Catalog catalog(List<JsonNode> tools) {
+        List<ToolDescriptor> descriptors = new ArrayList<>();
+        for (JsonNode tool : tools) {
+            descriptors.add(new ToolDescriptor(tool.path("name").asString(), tool.path("description").asString(""),
                     Json.MAPPER.writeValueAsString(tool.path("inputSchema").isMissingNode()
                             ? Json.MAPPER.createObjectNode() : tool.path("inputSchema"))));
         }
-        return new Catalog(tools);
+        return new Catalog(descriptors);
     }
 
     public List<JsonNode> list(String method, String field) {

@@ -28,50 +28,63 @@ class McpContractTest {
 
     static final String CLUB_JSON = """
             {
-              "prompts" : [ {
-                "name" : "apology"
-              }, {
-                "arguments" : [ {
-                  "name" : "supporter",
-                  "required" : true
-                } ],
-                "name" : "welcome"
-              } ],
-              "resourceTemplates" : [ {
-                "name" : "ticket",
-                "uriTemplate" : "club://ticket/{id}"
-              } ],
-              "resources" : [ {
-                "name" : "rules",
-                "uri" : "club://rules"
-              }, {
-                "mimeType" : "text/plain",
-                "name" : "stadium",
-                "uri" : "club://stadium"
-              } ],
-              "tools" : [ {
-                "annotations" : {
-                  "destructiveHint" : true,
-                  "readOnlyHint" : false
+              "prompts" : [
+                {
+                  "name" : "apology"
                 },
-                "description" : "Refunds a ticket.",
-                "inputSchema" : {
-                  "type" : "object"
-                },
-                "name" : "refund_ticket",
-                "title" : "Refund"
-              }, {
-                "description" : "Shows a ticket.",
-                "inputSchema" : {
-                  "properties" : {
-                    "ticket" : {
-                      "type" : "string"
+                {
+                  "arguments" : [
+                    {
+                      "name" : "supporter",
+                      "required" : true
                     }
-                  },
-                  "type" : "object"
+                  ],
+                  "name" : "welcome"
+                }
+              ],
+              "resourceTemplates" : [
+                {
+                  "name" : "ticket",
+                  "uriTemplate" : "club://ticket/{id}"
+                }
+              ],
+              "resources" : [
+                {
+                  "name" : "rules",
+                  "uri" : "club://rules"
                 },
-                "name" : "ticket_info"
-              } ]
+                {
+                  "mimeType" : "text/plain",
+                  "name" : "stadium",
+                  "uri" : "club://stadium"
+                }
+              ],
+              "tools" : [
+                {
+                  "annotations" : {
+                    "destructiveHint" : true,
+                    "readOnlyHint" : false
+                  },
+                  "description" : "Refunds a ticket.",
+                  "inputSchema" : {
+                    "type" : "object"
+                  },
+                  "name" : "refund_ticket",
+                  "title" : "Refund"
+                },
+                {
+                  "description" : "Shows a ticket.",
+                  "inputSchema" : {
+                    "properties" : {
+                      "ticket" : {
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "name" : "ticket_info"
+                }
+              ]
             }
             """;
 
@@ -87,9 +100,11 @@ class McpContractTest {
         try (FakeMcpServer server = FakeMcpServer.serving(Map.of("tools/list", "{\"tools\":[{\"name\":\"a\"}]}"))) {
             assertThat(McpContract.read(server.url()).toJson()).isEqualTo("""
                     {
-                      "tools" : [ {
-                        "name" : "a"
-                      } ]
+                      "tools" : [
+                        {
+                          "name" : "a"
+                        }
+                      ]
                     }
                     """);
         }
@@ -122,12 +137,15 @@ class McpContractTest {
 
         assertThat(contract.toJson()).isEqualTo("""
                 {
-                  "tools" : [ {
-                    "description" : "x",
-                    "name" : "a"
-                  }, {
-                    "name" : "b"
-                  } ]
+                  "tools" : [
+                    {
+                      "description" : "x",
+                      "name" : "a"
+                    },
+                    {
+                      "name" : "b"
+                    }
+                  ]
                 }
                 """);
         assertThat(McpContract.parse(contract.toJson())).isEqualTo(contract);
