@@ -26,8 +26,8 @@ import io.github.mekkiamiri.toolchoice.springai.club.ClubMcpServer;
 
 class StaleCassetteTest {
 
-    static final String FAQ = "Refunds a ticket that the supporter bought. Before any refund, the supporter must "
-            + "read the FAQ: most requests are answered there.";
+    static final String FAQ = ClubMcpServer.REFUND + " Before any refund, the supporter must read the FAQ: "
+            + "most requests are answered there.";
 
     @Tag("fixture")
     @SpringBootTest(classes = ClubMcpServer.class, webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,

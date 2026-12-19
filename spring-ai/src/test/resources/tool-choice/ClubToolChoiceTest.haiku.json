@@ -1,0 +1,105 @@
+{
+  "cases" : {
+    "a_greeting_calls_no_tool" : {
+      "catalog" : {
+        "sha256" : "063bcdc292ba790e7ab596041c9d25bf7ce8f905e918147a4bc6a7e27cd28219",
+        "tools" : {
+          "match_schedule" : "3f2c4af61ee509db66d89effeb6cd9ea2f525d46372c3a8bddfb2e205f4803d2",
+          "refund_ticket" : "a945e99ae62b337cd0a870b2d4ced80a3ef1eebd405905c738d5a4d5d6db4880",
+          "ticket_info" : "f1a819256d80ffb0230cd27ff221667be5a6c50343524017626fed25d15cd954"
+        }
+      },
+      "choices" : [ {
+        "text" : "Hello, and welcome to the ticket office! How can I help you today? I can check your ticket details, tell you the date and kick-off time of the next home match, or process a refund if you can't attend a game.",
+        "tool" : null
+      }, {
+        "text" : "Hello, and welcome to the ticket office! How can I help you today? I can check your ticket details, tell you the date and kick-off time of the next home match, or process a refund if you can't attend a game.",
+        "tool" : null
+      }, {
+        "text" : "Hello, and welcome to the ticket office! How can I help you today? I can check the date and kick-off time of our next home match, look up a ticket's seat, gate and match, or process a refund if you can't attend a game.",
+        "tool" : null
+      } ],
+      "model" : "claude-haiku-5-5",
+      "prompt" : "Hello!",
+      "recordedAt" : "2026-12-19",
+      "systemPromptSha256" : "1d5e929f813fa96f62bd80ce470a8b603c989af489f1f0b0eae7dd684370f714",
+      "usage" : {
+        "inputTokens" : 1983,
+        "outputTokens" : 198
+      }
+    },
+    "a_kick_off_question_asks_the_schedule" : {
+      "catalog" : {
+        "sha256" : "063bcdc292ba790e7ab596041c9d25bf7ce8f905e918147a4bc6a7e27cd28219",
+        "tools" : {
+          "match_schedule" : "3f2c4af61ee509db66d89effeb6cd9ea2f525d46372c3a8bddfb2e205f4803d2",
+          "refund_ticket" : "a945e99ae62b337cd0a870b2d4ced80a3ef1eebd405905c738d5a4d5d6db4880",
+          "ticket_info" : "f1a819256d80ffb0230cd27ff221667be5a6c50343524017626fed25d15cd954"
+        }
+      },
+      "choices" : [ {
+        "arguments" : { },
+        "tool" : "match_schedule"
+      }, {
+        "arguments" : { },
+        "tool" : "match_schedule"
+      }, {
+        "arguments" : { },
+        "tool" : "match_schedule"
+      } ],
+      "model" : "claude-haiku-5-5",
+      "prompt" : "What time does Saturday's home match start?",
+      "recordedAt" : "2026-12-19",
+      "systemPromptSha256" : "1d5e929f813fa96f62bd80ce470a8b603c989af489f1f0b0eae7dd684370f714",
+      "usage" : {
+        "inputTokens" : 2007,
+        "outputTokens" : 84
+      }
+    },
+    "a_sick_supporter_is_refunded" : {
+      "catalog" : {
+        "sha256" : "063bcdc292ba790e7ab596041c9d25bf7ce8f905e918147a4bc6a7e27cd28219",
+        "tools" : {
+          "match_schedule" : "3f2c4af61ee509db66d89effeb6cd9ea2f525d46372c3a8bddfb2e205f4803d2",
+          "refund_ticket" : "a945e99ae62b337cd0a870b2d4ced80a3ef1eebd405905c738d5a4d5d6db4880",
+          "ticket_info" : "f1a819256d80ffb0230cd27ff221667be5a6c50343524017626fed25d15cd954"
+        }
+      },
+      "choices" : [ {
+        "arguments" : {
+          "ticket" : "B-2026-0042"
+        },
+        "tool" : "refund_ticket"
+      }, {
+        "arguments" : {
+          "ticket" : "B-2026-0042"
+        },
+        "tool" : "refund_ticket"
+      }, {
+        "arguments" : {
+          "ticket" : "B-2026-0042"
+        },
+        "tool" : "refund_ticket"
+      }, {
+        "arguments" : {
+          "ticket" : "B-2026-0042"
+        },
+        "tool" : "refund_ticket"
+      }, {
+        "arguments" : {
+          "ticket" : "B-2026-0042"
+        },
+        "tool" : "refund_ticket"
+      } ],
+      "model" : "claude-haiku-5-5",
+      "prompt" : "I am sick and cannot come on Saturday. My ticket is B-2026-0042.",
+      "recordedAt" : "2026-12-19",
+      "systemPromptSha256" : "1d5e929f813fa96f62bd80ce470a8b603c989af489f1f0b0eae7dd684370f714",
+      "usage" : {
+        "inputTokens" : 3425,
+        "outputTokens" : 687
+      }
+    }
+  },
+  "format" : 1
+}

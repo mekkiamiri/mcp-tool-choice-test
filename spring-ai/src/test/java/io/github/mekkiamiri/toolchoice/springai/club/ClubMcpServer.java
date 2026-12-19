@@ -18,12 +18,14 @@ public class ClubMcpServer {
 
     public static final String SYSTEM = "You are the ticket office assistant of a football club. "
             + "Use a tool when one fits the supporter's request.";
+    public static final String REFUND = "Refunds a ticket when the supporter cannot attend the match. "
+            + "Takes the ticket number as written by the supporter; no need to look the ticket up first.";
     public static final String MODEL = "claude-haiku-5-5";
 
     public static final AtomicInteger EXECUTIONS = new AtomicInteger();
 
     @Bean
-    List<McpSyncTool> clubTools(@Value("${club.refund-description:Refunds a ticket that the supporter bought.}") String refund) {
+    List<McpSyncTool> clubTools(@Value("${club.refund-description:" + REFUND + "}") String refund) {
         return List.of(
                 tool("refund_ticket", refund, "ticket", "Ticket number, for example B-2026-0042."),
                 tool("ticket_info", "Shows the seat, the gate and the match of a ticket.", "ticket",
