@@ -9,7 +9,7 @@ import java.util.TreeMap;
 
 import io.github.mekkiamiri.toolchoice.core.ToolChoiceCassetteException.Code;
 
-public record Cassette(String model, SortedMap<String, Recording> cases) {
+public record Cassette(SortedMap<String, Recording> cases) {
 
     private static final String RECORD = "Run with -Dtoolchoice.mode=record, review and commit.";
 
@@ -17,27 +17,28 @@ public record Cassette(String model, SortedMap<String, Recording> cases) {
         cases = Collections.unmodifiableSortedMap(new TreeMap<>(cases));
     }
 
-    public static Cassette empty(String model) {
-        return new Cassette(model, new TreeMap<>());
+    public static Cassette empty() {
+        return new Cassette(new TreeMap<>());
     }
 
     public Cassette with(String caseId, Recording recording) {
         TreeMap<String, Recording> next = new TreeMap<>(cases);
         next.put(caseId, recording);
-        return new Cassette(model, next);
+        return new Cassette(next);
     }
 
-    public List<Choice> replay(String caseId, String prompt, CatalogFingerprint catalog, String systemPromptSha256,
-            int trials) {
-        Optional<ToolChoiceCassetteException> problem = problem(caseId, prompt, catalog, systemPromptSha256, trials);
+    public List<Choice> replay(String caseId, String prompt, String model, CatalogFingerprint catalog,
+            String systemPromptSha256, int trials) {
+        Optional<ToolChoiceCassetteException> problem = problem(caseId, prompt, model, catalog, systemPromptSha256,
+                trials);
         if (problem.isPresent()) {
             throw problem.get();
         }
         return cases.get(caseId).choices().subList(0, trials);
     }
 
-    public Optional<ToolChoiceCassetteException> problem(String caseId, String prompt, CatalogFingerprint catalog,
-            String systemPromptSha256, int trials) {
+    public Optional<ToolChoiceCassetteException> problem(String caseId, String prompt, String model,
+            CatalogFingerprint catalog, String systemPromptSha256, int trials) {
         Recording recording = cases.get(caseId);
         if (recording == null) {
             return Optional.of(new ToolChoiceCassetteException(Code.MISSING_RECORDING, caseId, List.of(),
@@ -50,6 +51,9 @@ public record Cassette(String model, SortedMap<String, Recording> cases) {
                             + "\", now \"" + prompt + "\". " + RECORD));
         }
         List<String> changes = new ArrayList<>();
+        if (!recording.model().equals(model)) {
+            changes.add("model changed: recorded '" + recording.model() + "', now '" + model + "'");
+        }
         if (!recording.catalog().matches(catalog)) {
             changes.addAll(catalog.changesSince(recording.catalog()));
         }
