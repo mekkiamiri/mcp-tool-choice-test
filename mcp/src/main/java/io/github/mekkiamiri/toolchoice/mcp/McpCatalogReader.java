@@ -8,6 +8,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import io.github.mekkiamiri.toolchoice.core.Catalog;
 import io.github.mekkiamiri.toolchoice.core.Json;
@@ -18,6 +19,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class McpCatalogReader {
 
     private static final int MAX_PAGES = 100;
+    private static final int METHOD_NOT_FOUND = -32601;
 
     private final URI endpoint;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -32,21 +34,47 @@ public final class McpCatalogReader {
 
     public Catalog read() {
         List<ToolDescriptor> tools = new ArrayList<>();
+        for (JsonNode tool : list("tools/list", "tools")) {
+            tools.add(new ToolDescriptor(tool.path("name").asString(), tool.path("description").asString(""),
+                    Json.MAPPER.writeValueAsString(tool.path("inputSchema").isMissingNode()
+                            ? Json.MAPPER.createObjectNode() : tool.path("inputSchema"))));
+        }
+        return new Catalog(tools);
+    }
+
+    public List<JsonNode> list(String method, String field) {
+        return listing(method, field, false).orElseThrow();
+    }
+
+    public Optional<List<JsonNode>> listIfServed(String method, String field) {
+        return listing(method, field, true);
+    }
+
+    private Optional<List<JsonNode>> listing(String method, String field, boolean optional) {
+        List<JsonNode> items = new ArrayList<>();
         String cursor = "";
         for (int page = 1; page <= MAX_PAGES; page++) {
-            String id = "tools-list-" + page;
-            JsonNode result = message(post(request(id, cursor)), id).path("result");
-            for (JsonNode tool : result.path("tools")) {
-                tools.add(new ToolDescriptor(tool.path("name").asString(), tool.path("description").asString(""),
-                        Json.MAPPER.writeValueAsString(tool.path("inputSchema").isMissingNode()
-                                ? Json.MAPPER.createObjectNode() : tool.path("inputSchema"))));
+            String id = method.replace('/', '-') + "-" + page;
+            HttpResponse<String> response = post(method, request(method, id, cursor));
+            if (optional && isMethodNotFound(response)) {
+                return Optional.empty();
             }
+            JsonNode result = message(response, method, id).path("result");
+            result.path(field).forEach(items::add);
             cursor = result.path("nextCursor").asString("");
             if (cursor.isEmpty()) {
-                return new Catalog(tools);
+                return Optional.of(List.copyOf(items));
             }
         }
-        throw new IllegalStateException("tools/list of " + endpoint + " still paginates after " + MAX_PAGES + " pages");
+        throw new IllegalStateException(method + " of " + endpoint + " still paginates after " + MAX_PAGES + " pages");
+    }
+
+    private static boolean isMethodNotFound(HttpResponse<String> response) {
+        String contentType = response.headers().firstValue("Content-Type").orElse("application/json");
+        if (!contentType.startsWith("application/json") || !Json.isValid(response.body())) {
+            return false;
+        }
+        return Json.MAPPER.readTree(response.body()).path("error").path("code").asInt() == METHOD_NOT_FOUND;
     }
 
     static JsonNode message(String contentType, String body, String id) {
@@ -60,12 +88,12 @@ public final class McpCatalogReader {
         return message;
     }
 
-    private JsonNode message(HttpResponse<String> response, String id) {
+    private JsonNode message(HttpResponse<String> response, String method, String id) {
         String contentType = response.headers().firstValue("Content-Type").orElse("application/json");
         if (response.statusCode() >= 400 && !(contentType.startsWith("application/json")
                 && Json.isValid(response.body()) && Json.MAPPER.readTree(response.body()).has("jsonrpc"))) {
             throw new IllegalStateException("MCP server " + endpoint + " answered HTTP " + response.statusCode()
-                    + " to tools/list: " + response.body());
+                    + " to " + method + ": " + response.body());
         }
         return message(contentType, response.body(), id);
     }
@@ -82,8 +110,8 @@ public final class McpCatalogReader {
         throw new IllegalStateException("no answer to " + id + " in the MCP server stream");
     }
 
-    private static String request(String id, String cursor) {
-        ObjectNode request = Json.MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id).put("method", "tools/list");
+    private static String request(String method, String id, String cursor) {
+        ObjectNode request = Json.MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id).put("method", method);
         ObjectNode params = request.putObject("params");
         ObjectNode meta = params.putObject("_meta");
         meta.put("io.modelcontextprotocol/protocolVersion", McpProtocol.VERSION);
@@ -96,10 +124,10 @@ public final class McpCatalogReader {
         return Json.MAPPER.writeValueAsString(request);
     }
 
-    private HttpResponse<String> post(String body) {
+    private HttpResponse<String> post(String method, String body) {
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream")
-                .header("Mcp-Method", "tools/list").header("MCP-Protocol-Version", McpProtocol.VERSION)
+                .header("Mcp-Method", method).header("MCP-Protocol-Version", McpProtocol.VERSION)
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build();
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString());
