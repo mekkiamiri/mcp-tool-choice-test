@@ -179,6 +179,12 @@ class McpContractTest {
     }
 
     @Test
+    void different_contracts_have_different_hash_codes() {
+        assertThat(McpContract.parse("{\"tools\":[{\"name\":\"a\"}]}").hashCode())
+                .isNotEqualTo(McpContract.parse("{\"prompts\":[]}").hashCode());
+    }
+
+    @Test
     void a_contract_without_tools_has_an_empty_catalog() {
         assertThat(McpContract.parse("{\"prompts\":[]}").catalog().tools()).isEmpty();
     }

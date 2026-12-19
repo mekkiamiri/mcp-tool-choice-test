@@ -168,6 +168,17 @@ class McpContractAssertTest {
     }
 
     @Test
+    void every_passing_path_returns_the_assertion_for_chaining() throws IOException {
+        Path approved = approved();
+        McpContractAssert local = McpContractAssertions.assertThat(APPROVED).using(local());
+
+        assertThat(local.matchesApprovedContract("mcp-contract.json")).isSameAs(local);
+        assertThat(local.matchesApprovedContract(approved)).isSameAs(local);
+        McpContractAssert approving = McpContractAssertions.assertThat(APPROVED).using(new ApprovalSettings(dir, true, false));
+        assertThat(approving.matchesApprovedContract(approved)).isSameAs(approving);
+    }
+
+    @Test
     void a_null_contract_fails_like_any_assertion() {
         assertThatThrownBy(() -> McpContractAssertions.assertThat((McpContract) null).matchesApprovedContract("x.json"))
                 .isInstanceOf(AssertionError.class).hasMessageContaining("Expecting actual not to be null");

@@ -250,6 +250,22 @@ class McpCatalogReaderTest {
     }
 
     @Test
+    void an_http_error_that_is_not_json_still_fails_when_reading_an_optional_list() throws IOException {
+        URI uri = serve(request -> new Answer(401, "text/plain", "{\"error\":{\"code\":-32601}}"));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).listIfServed("prompts/list", "prompts"))
+                .withMessage("MCP server " + uri + " answered HTTP 401 to prompts/list: {\"error\":{\"code\":-32601}}");
+    }
+
+    @Test
+    void an_invalid_json_error_still_fails_when_reading_an_optional_list() throws IOException {
+        URI uri = serve(request -> new Answer(500, "application/json", "oops"));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).listIfServed("prompts/list", "prompts"))
+                .withMessage("MCP server " + uri + " answered HTTP 500 to prompts/list: oops");
+    }
+
+    @Test
     void any_other_error_still_fails_when_reading_an_optional_list() throws IOException {
         URI uri = serve(request -> new Answer(200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":\""
                 + request.path("id").asString() + "\",\"error\":{\"code\":-32603,\"message\":\"boom\"}}"));
