@@ -116,7 +116,7 @@ class ChoiceRecorderTest {
     }
 
     @Test
-    void replay_of_a_stale_case_fails_and_writes_the_received_file() {
+    void replay_of_a_stale_case_fails_and_writes_the_received_file() throws Exception {
         recordV1(REFUND);
 
         assertThatThrownBy(() -> recorder(CassetteMode.REPLAY, V3, new ScriptedEngine()).play("sick", PROMPT, 1))
