@@ -30,23 +30,23 @@ mcp: McpCatalogReader.list / listIfServed
 ## Task List
 
 ### Phase 1: Reader
-- [ ] C1 `McpCatalogReader.list` and `listIfServed` (any method, pagination, `-32601` as absent).
+- [x] C1 `McpCatalogReader.list` and `listIfServed` (any method, pagination, `-32601` as absent).
 
 ### Phase 2: Contract module
-- [ ] C2 Module skeleton and `McpContract` canonical JSON (read, sort, parse, toJson, catalog, fingerprint).
-- [ ] C3 `McpContractDiff`: added, removed, description, schemas, annotations, other fields, sections.
-- [ ] C4 `ApprovalSettings` and `McpContractAssert.matchesApprovedContract` (match, diff, missing, approve, CI).
+- [x] C2 Module skeleton and `McpContract` canonical JSON (read, sort, parse, toJson, catalog, fingerprint).
+- [x] C3 `McpContractDiff`: added, removed, description, schemas, annotations, other fields, sections.
+- [x] C4 `ApprovalSettings` and `McpContractAssert.matchesApprovedContract` (match, diff, missing, approve, CI).
 
 ### Checkpoint A
-- [ ] `./mvnw verify` green; contract and mcp PIT ≥ 80 %.
+- [x] `./mvnw verify` green; contract and mcp PIT ≥ 80 %.
 
 ### Phase 3: Proof and docs
-- [ ] C5 Spring AI MODERN integration test: committed contract matches; FAQ description gives a one-tool diff.
-- [ ] C6 README section "Approved MCP contract", module table, spec status.
-- [ ] C7 `McpContractMarkdown.render` / `write`.
+- [x] C5 Spring AI MODERN integration test: committed contract matches; FAQ description gives a one-tool diff.
+- [x] C6 README section "Approved MCP contract", module table, spec status.
+- [x] C7 `McpContractMarkdown.render` / `write`.
 
 ### Checkpoint: Complete
-- [ ] Spec success criteria checked; PIT contract ≥ 80 % with no exclusion; forbidden-pattern grep empty; no commit names an assistant.
+- [x] Spec success criteria checked; PIT contract ≥ 80 % with no exclusion; forbidden-pattern grep empty; no commit names an assistant.
 
 ## Risks and Mitigations
 

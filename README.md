@@ -75,6 +75,46 @@ Failure codes (`ToolChoiceCassetteException.code()`): `MISSING_RECORDING`, `STAL
 
 Configuration: `-Dtoolchoice.server`, `-Dtoolchoice.mode`, `-Dtoolchoice.cassettes` (default `src/test/resources/tool-choice`), or the attributes of `@ToolChoiceTest`. Each verdict is also published as a JUnit report entry (`toolchoice.verdict`, `toolchoice.mode`, `toolchoice.catalog`, tokens…).
 
+## Approved MCP contract
+
+There is no OpenAPI file for an MCP server: the registry's `server.json` and the Server Cards both leave tools, prompts and resources out. The `contract` module fills that gap as a test. It reads your **live** server through the protocol (`tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, with pagination), writes what it lists as one canonical JSON file (the same fields as the MCP answers, keys sorted, elements sorted by name or URI), and compares it with the file you committed.
+
+```java
+@SpringBootTest(classes = ClubMcpServer.class, webEnvironment = WebEnvironment.DEFINED_PORT,
+        properties = "server.port=47423")
+class ClubContractTest {
+
+    @Test
+    void the_club_server_matches_its_approved_contract() {
+        assertThat(URI.create("http://localhost:47423/mcp")).matchesApprovedContract("mcp-contract.json");
+    }
+}
+```
+
+The running version is [`ClubContractTest`](spring-ai/src/test/java/io/github/mekkiamiri/toolchoice/springai/ClubContractTest.java), with its approved file [`mcp-contract.json`](spring-ai/src/test/resources/mcp-contract.json). A relative path resolves against `src/test/resources` (`-Dmcpcontract.dir` to change it).
+
+- **First run**: there is no approved file, so the test fails and writes `mcp-contract.received.json`. Review it, then rename it to `mcp-contract.json`, or run once with `-Dmcpcontract.approve=true`. Commit it.
+- **Someone adds the FAQ sentence to `refund_ticket`**: the test fails with one entry per changed element (real output):
+
+  ```
+  MCP contract differs from src/test/resources/mcp-contract.json (1 change)
+  tool 'refund_ticket': description changed
+    - Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first.
+    + Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first. Before any refund, the supporter must read the FAQ: most requests are answered there.
+  received: src/test/resources/mcp-contract.received.json
+  catalog fingerprint: approved 063bcdc292ba, now dac5e8241ac3: tool-choice cassettes recorded against 063bcdc292ba are stale
+  approve: review the received file, then rename it over the approved one, or run with -Dmcpcontract.approve=true (never under CI)
+  ```
+
+  Other entries: `tool 'x' added` / `removed`, `input schema changed` / `output schema changed` with both schemas, `annotation destructiveHint changed: false -> true` (one line per annotation), any other field with both values, and the same for prompts, resources and resource templates.
+- **CI never writes the approved file**: under `CI=true` or `GITHUB_ACTIONS=true` (or `-Dmcpcontract.ci=true`), `-Dmcpcontract.approve=true` is ignored and the message says so. The received file is still written (it is git-ignored, and the CI workflow keeps it as an artifact).
+
+`McpContractMarkdown.render(contract)` turns the same contract into a Markdown page (tools with annotations and a parameter table, prompts with their arguments, resources), for a pull request or a docs folder.
+
+**Contract and cassette answer two different questions.** The contract says **what** changed: the reviewer reads the new sentence in the diff. The cassette says **whether the model now chooses differently**: the same change makes the replay fail with `STALE_CASSETTE`, and re-recording (`-Dtoolchoice.mode=record`) measures the effect on the model's choice. Both print the same catalog fingerprint (`063bcdc292ba` above is the one stored in [`ClubToolChoiceTest.haiku.json`](spring-ai/src/test/resources/tool-choice/ClubToolChoiceTest.haiku.json)), so a reviewer can tell which cassettes a contract change makes stale. Note that the contract is wider: a changed annotation, prompt or resource changes the contract but not the catalog fingerprint, because the model's tool choice only sees names, descriptions and input schemas.
+
+Not in this module: an export endpoint inside the application and a UI to try the tools (springdoc's `/mcp-ui` and `spring-ai-mcp-inspector` do that), server info and capabilities, authenticated reads per role. See [`agent-skills/SPEC-contract.md`](agent-skills/SPEC-contract.md).
+
 ## Modules
 
 | Artifact | What | Depends on |
@@ -82,6 +122,7 @@ Configuration: `-Dtoolchoice.server`, `-Dtoolchoice.mode`, `-Dtoolchoice.cassett
 | `mcp-tool-choice-test-core` | catalog, fingerprints, expectations, Wilson, verdicts, cassette, modes, `ChoiceEngine` SPI | Jackson |
 | `mcp-tool-choice-test-mcp` | `tools/list` reader, witness server | core, JDK HTTP only |
 | `mcp-tool-choice-test-junit5` | `@ToolChoiceTest`, `@ToolChoiceEngine`, `ToolChoice`, AssertJ assertions | core, mcp, JUnit Jupiter, AssertJ |
+| `mcp-tool-choice-test-contract` | approved MCP contract: canonical JSON of tools, prompts and resources, element diff, `matchesApprovedContract`, Markdown page | core, mcp, AssertJ |
 | `mcp-tool-choice-test-spring-ai` | `ChatModel` adapter, found by `ServiceLoader` | core, mcp, Spring AI 2.1 |
 
 Any other framework plugs in by implementing `ChoiceEngine` (`choose(catalog, systemPrompt, userPrompt)`, `modelId()`), or a `ChoiceEngineProvider` registered in `META-INF/services`.
