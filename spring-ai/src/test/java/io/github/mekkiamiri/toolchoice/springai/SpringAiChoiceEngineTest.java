@@ -52,8 +52,8 @@ class SpringAiChoiceEngineTest {
             }
 
             @Override
-            public ChatOptions getDefaultOptions() {
-                return defaultModel == null ? null : ToolCallingChatOptions.builder().model(defaultModel).build();
+            public ChatOptions getOptions() {
+                return ToolCallingChatOptions.builder().model(defaultModel).build();
             }
         };
     }
@@ -125,6 +125,20 @@ class SpringAiChoiceEngineTest {
         assertThat(((ToolCallingChatOptions) prompts.getLast().getOptions()).getToolCallbacks())
                 .extracting(callback -> callback.getToolDefinition().name()).containsExactly("faq");
         assertThat(((ToolCallingChatOptions) prompts.get(1).getOptions()).getToolCallbacks()).hasSize(2);
+    }
+
+    @Test
+    void a_tool_executed_through_the_callbacks_is_refused_by_the_witness_and_counted() {
+        engine(AssistantMessage.builder().content("ok").build()).choose(CATALOG, "", "I am sick.");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ((ToolCallingChatOptions) prompts.getFirst()
+                .getOptions()).getToolCallbacks().getFirst().call("{}")).hasMessageContaining("execution refused");
+
+        assertThat(engine.executionAttempts()).isEqualTo(1);
+        engine.choose(OTHER, "", "again");
+        assertThat(engine.executionAttempts()).isEqualTo(1);
+        engine.close();
+        assertThat(engine.executionAttempts()).isEqualTo(1);
     }
 
     @Test
