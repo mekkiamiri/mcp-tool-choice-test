@@ -30,6 +30,8 @@ final class Fixtures {
             ChoiceRecorder.Outcome outcome = choice.forPrompt("I am sick. Ticket B-2026-0042.").play(3);
             SEEN.add(outcome);
             SEEN.add(choice);
+            choice.forCase("again", "Hello").play(1);
+            SEEN.add(choice.usage());
         }
     }
 

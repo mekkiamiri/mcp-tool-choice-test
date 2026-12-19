@@ -68,14 +68,15 @@ class ToolChoiceExtensionTest {
 
     @Test
     void record_plays_the_prompt_n_times_and_writes_the_cassette_named_after_the_class_and_label() throws Exception {
-        ScriptedEngine engine = ScriptedEngine.reset("claude-haiku-5-5", REFUND, REFUND, NONE);
+        ScriptedEngine engine = ScriptedEngine.reset("claude-haiku-5-5", REFUND, REFUND, NONE, NONE);
 
         run(Fixtures.PlaysThree.class, "record").assertStatistics(stats -> stats.succeeded(1));
 
         ChoiceRecorder.Outcome outcome = (ChoiceRecorder.Outcome) Fixtures.SEEN.getFirst();
         assertThat(outcome.choices()).containsExactly(REFUND, REFUND, NONE);
         assertThat(engine.prompts()).containsExactly("I am sick. Ticket B-2026-0042.", "I am sick. Ticket B-2026-0042.",
-                "I am sick. Ticket B-2026-0042.");
+                "I am sick. Ticket B-2026-0042.", "Hello");
+        assertThat(Fixtures.SEEN.get(2)).isEqualTo(new io.github.mekkiamiri.toolchoice.core.Usage(4000, 200));
         Path cassette = cassettes.resolve("PlaysThree.fake.json");
         assertThat(Files.readString(cassette)).contains("\"sick_supporter\"").contains("claude-haiku-5-5");
         ToolChoice choice = (ToolChoice) Fixtures.SEEN.get(1);
@@ -88,7 +89,7 @@ class ToolChoiceExtensionTest {
 
     @Test
     void replay_returns_the_recorded_choices_without_calling_the_model() {
-        ScriptedEngine.reset("claude-haiku-5-5", REFUND, NONE, REFUND);
+        ScriptedEngine.reset("claude-haiku-5-5", REFUND, NONE, REFUND, NONE);
         run(Fixtures.PlaysThree.class, "record");
         Fixtures.SEEN.clear();
         ScriptedEngine engine = ScriptedEngine.reset("claude-haiku-5-5");
@@ -97,11 +98,12 @@ class ToolChoiceExtensionTest {
 
         assertThat(((ChoiceRecorder.Outcome) Fixtures.SEEN.getFirst()).choices()).containsExactly(REFUND, NONE, REFUND);
         assertThat(engine.prompts()).isEmpty();
+        assertThat(Fixtures.SEEN.get(2)).isEqualTo(io.github.mekkiamiri.toolchoice.core.Usage.UNKNOWN);
     }
 
     @Test
     void a_changed_description_makes_the_replay_fail_with_the_tool_name_and_writes_the_received_file() {
-        ScriptedEngine.reset("claude-haiku-5-5", REFUND, REFUND, REFUND);
+        ScriptedEngine.reset("claude-haiku-5-5", REFUND, REFUND, REFUND, NONE);
         run(Fixtures.PlaysThree.class, "record");
 
         try (WitnessServer v3 = WitnessServer.serve(V3)) {
