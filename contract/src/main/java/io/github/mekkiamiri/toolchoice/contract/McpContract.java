@@ -96,6 +96,10 @@ public final class McpContract {
         return catalog().fingerprint();
     }
 
+    public List<String> differencesFrom(McpContract approved) {
+        return McpContractDiff.between(approved, this);
+    }
+
     public String toJson() {
         return WRITER.writeValueAsString(json) + "\n";
     }
