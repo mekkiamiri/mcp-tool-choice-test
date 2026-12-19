@@ -28,11 +28,10 @@ public sealed interface Expectation {
         return new CallsNoTool();
     }
 
-    private static String requireName(String tool) {
+    private static void requireName(String tool) {
         if (tool == null || tool.isBlank()) {
             throw new IllegalArgumentException("expected tool name is empty");
         }
-        return tool;
     }
 
     record CallsTool(String tool, Map<String, Object> arguments) implements Expectation {
