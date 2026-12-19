@@ -194,6 +194,71 @@ class McpCatalogReaderTest {
     }
 
     @Test
+    void any_list_method_is_read_with_its_own_header_and_every_page() throws IOException {
+        URI uri = serve(request -> switch (request.path("params").path("cursor").asString("")) {
+            case "" -> new Answer(200, "application/json",
+                    result(request, "{\"prompts\":[{\"name\":\"greet\",\"arguments\":[]}],\"nextCursor\":\"p2\"}"));
+            case "p2" -> new Answer(200, "application/json", result(request, "{\"prompts\":[{\"name\":\"bye\"}]}"));
+            default -> new Answer(500, "text/plain", "unexpected");
+        });
+
+        List<JsonNode> prompts = new McpCatalogReader(uri).list("prompts/list", "prompts");
+
+        assertThat(prompts).extracting(prompt -> prompt.path("name").asString()).containsExactly("greet", "bye");
+        assertThat(prompts.getFirst().has("arguments")).isTrue();
+        assertThat(exchanges).extracting(Exchange::mcpMethod).containsExactly("prompts/list", "prompts/list");
+        assertThat(exchanges).extracting(exchange -> exchange.body().path("method").asString())
+                .containsExactly("prompts/list", "prompts/list");
+        assertThat(exchanges).extracting(exchange -> exchange.body().path("id").asString())
+                .containsExactly("prompts-list-1", "prompts-list-2");
+        assertThat(exchanges.get(1).body().path("params").path("cursor").asString()).isEqualTo("p2");
+        assertThat(exchanges.getFirst().body().path("params").path("_meta")
+                .path("io.modelcontextprotocol/protocolVersion").asString()).isEqualTo("2026-07-28");
+    }
+
+    @Test
+    void a_list_that_never_stops_paginating_names_its_method() throws IOException {
+        URI uri = serve(request -> new Answer(200, "application/json",
+                result(request, "{\"resources\":[],\"nextCursor\":\"again\"}")));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).list("resources/list", "resources"))
+                .withMessage("resources/list of " + uri + " still paginates after 100 pages");
+    }
+
+    @Test
+    void an_http_error_names_the_list_method() throws IOException {
+        URI uri = serve(request -> new Answer(403, "text/plain", "forbidden"));
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> new McpCatalogReader(uri).list("resources/templates/list", "resourceTemplates"))
+                .withMessage("MCP server " + uri + " answered HTTP 403 to resources/templates/list: forbidden");
+    }
+
+    @Test
+    void a_method_the_server_does_not_serve_reads_as_absent() throws IOException {
+        URI uri = serve(request -> new Answer(200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":\""
+                + request.path("id").asString() + "\",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}"));
+
+        assertThat(new McpCatalogReader(uri).listIfServed("prompts/list", "prompts")).isEmpty();
+    }
+
+    @Test
+    void a_served_method_reads_as_present_even_when_empty() throws IOException {
+        URI uri = serve(request -> new Answer(200, "application/json", result(request, "{\"prompts\":[]}")));
+
+        assertThat(new McpCatalogReader(uri).listIfServed("prompts/list", "prompts")).contains(List.of());
+    }
+
+    @Test
+    void any_other_error_still_fails_when_reading_an_optional_list() throws IOException {
+        URI uri = serve(request -> new Answer(200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":\""
+                + request.path("id").asString() + "\",\"error\":{\"code\":-32603,\"message\":\"boom\"}}"));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).listIfServed("prompts/list", "prompts"))
+                .withMessage("the MCP server refused prompts-list-1: boom (code -32603)");
+    }
+
+    @Test
     void the_reader_knows_its_endpoint() {
         assertThat(new McpCatalogReader(URI.create("http://localhost:8080/mcp")).endpoint())
                 .isEqualTo(URI.create("http://localhost:8080/mcp"));
