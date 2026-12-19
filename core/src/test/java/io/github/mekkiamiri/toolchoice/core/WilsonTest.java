@@ -41,6 +41,12 @@ class WilsonTest {
     }
 
     @Test
+    void a_single_trial_is_a_valid_sample() {
+        assertThat(Wilson.interval95(1, 1).high()).isCloseTo(1.0, within(1e-12));
+        assertThat(Wilson.interval95(1, 1).low()).isCloseTo(0.2065, within(1e-4));
+    }
+
+    @Test
     void impossible_counts_are_refused() {
         assertThatIllegalArgumentException().isThrownBy(() -> Wilson.interval95(6, 5))
                 .withMessage("impossible count: 6 out of 5");
