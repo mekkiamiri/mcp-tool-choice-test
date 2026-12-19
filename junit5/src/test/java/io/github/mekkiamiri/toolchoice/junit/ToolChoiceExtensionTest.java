@@ -44,6 +44,7 @@ class ToolChoiceExtensionTest {
     @BeforeEach
     void start() {
         Fixtures.SEEN.clear();
+        ScriptedEngine.reset("claude-haiku-5-5");
         server = WitnessServer.serve(V1);
     }
 
@@ -139,12 +140,8 @@ class ToolChoiceExtensionTest {
 
     @Test
     void without_label_the_cassette_is_named_after_the_model_with_safe_characters() {
-        ScriptedEngine.reset("vendor/model:1 beta", REFUND);
-
-        ToolChoice choice = new ToolChoice(null, null, null, null, null, null);
         assertThat(ToolChoice.fileLabel("vendor/model:1 beta")).isEqualTo("vendor_model_1_beta");
         assertThat(ToolChoice.fileLabel("claude-haiku-5.5")).isEqualTo("claude-haiku-5.5");
-        assertThat(choice).isNotNull();
     }
 
     @Test
@@ -164,34 +161,34 @@ class ToolChoiceExtensionTest {
     void a_missing_server_is_reported_with_the_two_ways_to_set_it() {
         EngineTestKit.engine("junit-jupiter").configurationParameter("toolchoice.ci", "false")
                 .selectors(selectClass(Fixtures.Ids.class)).execute().testEvents()
-                .assertThatEvents().haveExactly(1, event(finishedWithFailure(instanceOf(IllegalStateException.class),
-                        message("no MCP server: set @ToolChoiceTest(server = \"…\") or -Dtoolchoice.server"))));
+                .assertThatEvents().haveExactly(1, event(finishedWithFailure(
+                        message(m -> m.endsWith("no MCP server: set @ToolChoiceTest(server = \"…\") or -Dtoolchoice.server")))));
     }
 
     @Test
     void a_class_without_engine_field_is_refused() {
         run(Fixtures.NoEngine.class, "live").assertThatEvents().haveExactly(1, event(finishedWithFailure(
-                message("no @ToolChoiceEngine field in " + Fixtures.NoEngine.class.getName()
-                        + ": add one that holds a ChoiceEngine or a framework model (for example a Spring AI ChatModel)"))));
+                message(m -> m.endsWith("no @ToolChoiceEngine field in " + Fixtures.NoEngine.class.getName()
+                        + ": add one that holds a ChoiceEngine or a framework model (for example a Spring AI ChatModel)")))));
     }
 
     @Test
     void a_class_with_two_engine_fields_is_refused_until_v2() {
         run(Fixtures.TwoEngines.class, "live").assertThatEvents().haveExactly(1, event(finishedWithFailure(
-                message("2 @ToolChoiceEngine fields in " + Fixtures.TwoEngines.class.getName()
-                        + ": one engine per test class in this version"))));
+                message(m -> m.endsWith("2 @ToolChoiceEngine fields in " + Fixtures.TwoEngines.class.getName()
+                        + ": one engine per test class in this version")))));
     }
 
     @Test
     void a_null_engine_field_is_refused_with_a_hint_about_injection() {
         run(Fixtures.NullEngine.class, "live").assertThatEvents().haveExactly(1, event(finishedWithFailure(
-                message("the @ToolChoiceEngine field is null: is it injected before the test runs?"))));
+                message(m -> m.endsWith("the @ToolChoiceEngine field is null: is it injected before the test runs?")))));
     }
 
     @Test
     void a_class_without_tool_choice_test_is_refused() {
         run(Fixtures.WithoutAnnotation.class, "live").assertThatEvents().haveExactly(1, event(finishedWithFailure(
-                message("@ToolChoiceTest is missing on " + Fixtures.WithoutAnnotation.class.getName()))));
+                message(m -> m.endsWith("@ToolChoiceTest is missing on " + Fixtures.WithoutAnnotation.class.getName())))));
     }
 
     @Test

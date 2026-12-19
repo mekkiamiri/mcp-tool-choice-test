@@ -1,0 +1,91 @@
+package io.github.mekkiamiri.toolchoice.junit;
+
+import java.net.URI;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import io.github.mekkiamiri.toolchoice.core.CassetteFile;
+import io.github.mekkiamiri.toolchoice.core.Catalog;
+import io.github.mekkiamiri.toolchoice.core.ChoiceEngine;
+import io.github.mekkiamiri.toolchoice.core.ChoiceRecorder;
+import io.github.mekkiamiri.toolchoice.core.EffectiveMode;
+
+public final class ToolChoice {
+
+    record Settings(URI server, String systemPrompt, Path cassettes, EffectiveMode mode) {
+    }
+
+    private final Settings settings;
+    private final String testClass;
+    private final String testMethod;
+    private final Supplier<Catalog> catalog;
+    private final ChoiceEngine engine;
+    private final String label;
+    private final Consumer<Map<String, String>> publisher;
+    private final Map<String, Integer> uses = new HashMap<>();
+    private ChoiceRecorder recorder;
+
+    ToolChoice(Settings settings, String testClass, String testMethod, Supplier<Catalog> catalog, ChoiceEngine engine,
+            String label, Consumer<Map<String, String>> publisher) {
+        this.settings = settings;
+        this.testClass = testClass;
+        this.testMethod = testMethod;
+        this.catalog = catalog;
+        this.engine = engine;
+        this.label = label.isBlank() ? engine.modelId() : label;
+        this.publisher = publisher;
+    }
+
+    public PromptUnderTest forPrompt(String prompt) {
+        int use = uses.merge(testMethod, 1, Integer::sum);
+        return forCase(use == 1 ? testMethod : testMethod + "#" + use, prompt);
+    }
+
+    public PromptUnderTest forCase(String caseId, String prompt) {
+        return new PromptUnderTest(caseId, prompt, this);
+    }
+
+    public URI server() {
+        return settings.server();
+    }
+
+    public String systemPrompt() {
+        return settings.systemPrompt();
+    }
+
+    public EffectiveMode mode() {
+        return settings.mode();
+    }
+
+    public Catalog catalog() {
+        return catalog.get();
+    }
+
+    public ChoiceEngine engine() {
+        return engine;
+    }
+
+    public Path cassette() {
+        return settings.cassettes().resolve(testClass + "." + fileLabel(label) + ".json");
+    }
+
+    static String fileLabel(String label) {
+        return label.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+
+    ChoiceRecorder recorder() {
+        if (recorder == null) {
+            recorder = new ChoiceRecorder(settings.mode(), new CassetteFile(cassette()), catalog(), settings.systemPrompt(),
+                    engine, Clock.systemDefaultZone());
+        }
+        return recorder;
+    }
+
+    void publish(Map<String, String> entries) {
+        publisher.accept(entries);
+    }
+}
