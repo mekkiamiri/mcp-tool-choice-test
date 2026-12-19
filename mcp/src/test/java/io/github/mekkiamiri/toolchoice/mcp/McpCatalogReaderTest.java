@@ -158,7 +158,10 @@ class McpCatalogReaderTest {
     void a_json_rpc_error_is_reported() {
         assertThatIllegalStateException().isThrownBy(() -> McpCatalogReader.message("application/json",
                 "{\"jsonrpc\":\"2.0\",\"id\":\"list\",\"error\":{\"code\":-32601,\"message\":\"unknown\"}}", "list"))
-                .withMessage("the MCP server refused list: unknown");
+                .withMessage("the MCP server refused list: unknown (code -32601)");
+        assertThatIllegalStateException().isThrownBy(() -> McpCatalogReader.message("application/json",
+                "{\"jsonrpc\":\"2.0\",\"id\":\"list\",\"error\":{\"code\":-32020,\"message\":\"\",\"data\":{\"header\":\"Host\"}}}", "list"))
+                .withMessage("the MCP server refused list:  (code -32020) {\"header\":\"Host\"}");
         assertThatIllegalStateException().isThrownBy(() -> McpCatalogReader.message("text/event-stream",
                 "data: {\"jsonrpc\":\"2.0\",\"id\":\"x\"}\n\nnot data\n", "list"))
                 .withMessage("no answer to list in the MCP server stream");
