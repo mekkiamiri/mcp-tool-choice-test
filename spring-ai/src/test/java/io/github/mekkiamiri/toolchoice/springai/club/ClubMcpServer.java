@@ -1,0 +1,52 @@
+package io.github.mekkiamiri.toolchoice.springai.club;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+import io.modelcontextprotocol.modern.McpSchema;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+
+@SpringBootApplication(proxyBeanMethods = false)
+public class ClubMcpServer {
+
+    public static final String SYSTEM = "You are the ticket office assistant of a football club. "
+            + "Use a tool when one fits the supporter's request.";
+    public static final String MODEL = "claude-haiku-5-5";
+
+    public static final AtomicInteger EXECUTIONS = new AtomicInteger();
+
+    @Bean
+    List<McpSyncTool> clubTools(@Value("${club.refund-description:Refunds a ticket that the supporter bought.}") String refund) {
+        return List.of(
+                tool("refund_ticket", refund, "ticket", "Ticket number, for example B-2026-0042."),
+                tool("ticket_info", "Shows the seat, the gate and the match of a ticket.", "ticket",
+                        "Ticket number, for example B-2026-0042."),
+                tool("match_schedule", "Gives the date and kick-off time of the next home matches.", "team",
+                        "Opponent team, optional."));
+    }
+
+    static McpSyncTool tool(String name, String description, String field, String fieldDescription) {
+        Map<String, Object> property = new LinkedHashMap<>();
+        property.put("type", "string");
+        property.put("description", fieldDescription);
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put(field, property);
+        Map<String, Object> schema = new LinkedHashMap<>();
+        schema.put("type", "object");
+        schema.put("properties", properties);
+        schema.put("required", "team".equals(field) ? List.of() : List.of(field));
+        return McpSyncTool.of(McpSchema.Tool.builder(name, schema).description(description).build(),
+                (context, request) -> {
+                    EXECUTIONS.incrementAndGet();
+                    return McpSyncResponse.result(McpSchema.CallToolResult.builder()
+                            .addContent(McpSchema.TextContent.builder("done").build()).build());
+                });
+    }
+}
