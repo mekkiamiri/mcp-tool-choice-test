@@ -1,0 +1,27 @@
+{
+  "name": "mcp-tool-choice-test",
+  "image": "mcr.microsoft.com/devcontainers/java:3.1.9-25-trixie",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1.8.2": {
+      "version": "25",
+      "jdkDistro": "graalce"
+    }
+  },
+  "remoteEnv": {
+    "ANTHROPIC_BASE_URL": "${localEnv:ANTHROPIC_BASE_URL}",
+    "ANTHROPIC_AUTH_TOKEN": "${localEnv:ANTHROPIC_AUTH_TOKEN}",
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  },
+  "postCreateCommand": "./mvnw -q -DskipTests dependency:go-offline",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack"
+      ]
+    }
+  }
+}
