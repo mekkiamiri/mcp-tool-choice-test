@@ -31,6 +31,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>io.github.mekkiamiri</groupId>
+      <artifactId>mcp-tool-choice-test-contract</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-anthropic</artifactId>
       <scope>test</scope>
