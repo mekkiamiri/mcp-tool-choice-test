@@ -35,7 +35,7 @@ Success looks like:
    - AssertJ entry point `ToolChoiceAssertions.assertThat(...)`: `calls`, `callsOneOf`, `callsNoTool`, `withArgument`, `atLeast(k).outOf(n)`.
    - the verdict (k/n, Wilson interval, mode, model, catalog fingerprint, execution attempts) is in the failure message and published as a JUnit report entry; any execution attempt fails the test.
    - cassette file: `<cassettes>/<TestClass>.<label-or-model>.json`, default directory `src/test/resources/tool-choice`.
-4. **Spring AI adapter** (`mcp-tool-choice-test-spring-ai`, Spring AI 2.1.x, Spring Boot 4.2 for tests):
+4. **Spring AI adapter** (`mcp-tool-choice-test-spring-ai`, Spring AI 2.1.x, Spring Boot 4.2.1 for tests):
    - `SpringAiChoiceEngine` adapts a `ChatModel`: it serves the catalog through a `WitnessServer`, gets tool callbacks from it with the Spring AI MCP client (spec `2026-07-28`), disables tool execution, reads the first tool call, maps a prefixed name back to the MCP name, and reports token usage and the witness counter.
    - `SpringAiChoiceEngineProvider` registered for `ServiceLoader`.
    - integration test: a real minimal Spring AI MCP server (`spring.ai.mcp.server.protocol=MODERN`) started by `@SpringBootTest`, a committed cassette replayed **without any model**, and the stale path checked against the same server with a changed description.
@@ -44,7 +44,7 @@ Success looks like:
 ## Tech Stack
 
 - Java 25, Maven 3.9.12 through the wrapper (`./mvnw`).
-- Jackson 3 (`tools.jackson`), JUnit Jupiter 6.1, AssertJ 3.27: versions managed by importing `spring-boot-dependencies` 4.2.0 as a BOM (versions only, the core does not depend on Spring).
+- Jackson 3 (`tools.jackson`), JUnit Jupiter 6.1, AssertJ 3.27: versions managed by importing `spring-boot-dependencies` 4.2.1 as a BOM (versions only, the core does not depend on Spring).
 - Spring AI 2.1.1 (`spring-ai-bom`), MCP Java SDK `mcp-core` as brought by Spring AI (adapter and tests only).
 - PIT 1.30.0 with `pitest-junit5-plugin` 1.2.3.
 - License Apache-2.0. Group id `io.github.mekkiamiri`, artifact ids `mcp-tool-choice-test-*`, packages `io.github.mekkiamiri.toolchoice.*`.
