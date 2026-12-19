@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Bean;
 
 import io.modelcontextprotocol.modern.McpSchema;
 import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncPrompt;
 import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
 
 @SpringBootApplication(proxyBeanMethods = false)
@@ -27,14 +28,23 @@ public class ClubMcpServer {
     @Bean
     List<McpSyncTool> clubTools(@Value("${club.refund-description:" + REFUND + "}") String refund) {
         return List.of(
-                tool("refund_ticket", refund, "ticket", "Ticket number, for example B-2026-0042."),
+                tool("refund_ticket", refund, "ticket", "Ticket number, for example B-2026-0042.", false),
                 tool("ticket_info", "Shows the seat, the gate and the match of a ticket.", "ticket",
-                        "Ticket number, for example B-2026-0042."),
+                        "Ticket number, for example B-2026-0042.", true),
                 tool("match_schedule", "Gives the date and kick-off time of the next home matches.", "team",
-                        "Opponent team, optional."));
+                        "Opponent team, optional.", true));
     }
 
-    static McpSyncTool tool(String name, String description, String field, String fieldDescription) {
+    @Bean
+    List<McpSyncPrompt> clubPrompts() {
+        return List.of(McpSyncPrompt.of(McpSchema.Prompt.builder("refund_request")
+                .description("Asks the supporter for the ticket number before a refund.")
+                .arguments(List.of(McpSchema.PromptArgument.builder("ticket").description("Ticket number, if known.")
+                        .required(false).build()))
+                .build(), (context, request) -> McpSyncResponse.result(McpSchema.GetPromptResult.builder(List.of()).build())));
+    }
+
+    static McpSyncTool tool(String name, String description, String field, String fieldDescription, boolean readOnly) {
         Map<String, Object> property = new LinkedHashMap<>();
         property.put("type", "string");
         property.put("description", fieldDescription);
@@ -44,7 +54,9 @@ public class ClubMcpServer {
         schema.put("type", "object");
         schema.put("properties", properties);
         schema.put("required", "team".equals(field) ? List.of() : List.of(field));
-        return McpSyncTool.of(McpSchema.Tool.builder(name, schema).description(description).build(),
+        McpSchema.ToolAnnotations annotations = McpSchema.ToolAnnotations.builder().readOnlyHint(readOnly)
+                .destructiveHint(!readOnly).idempotentHint(readOnly).openWorldHint(false).build();
+        return McpSyncTool.of(McpSchema.Tool.builder(name, schema).description(description).annotations(annotations).build(),
                 (context, request) -> {
                     EXECUTIONS.incrementAndGet();
                     return McpSyncResponse.result(McpSchema.CallToolResult.builder()
