@@ -52,15 +52,18 @@ public final class McpCatalogReader {
     static JsonNode message(String contentType, String body, String id) {
         JsonNode message = contentType.startsWith("text/event-stream") ? fromStream(body, id) : Json.MAPPER.readTree(body);
         if (message.has("error")) {
-            throw new IllegalStateException("the MCP server refused " + id + ": "
-                    + message.path("error").path("message").asString());
+            JsonNode error = message.path("error");
+            String data = error.has("data") ? " " + Json.MAPPER.writeValueAsString(error.get("data")) : "";
+            throw new IllegalStateException("the MCP server refused " + id + ": " + error.path("message").asString()
+                    + " (code " + error.path("code").asInt() + ")" + data);
         }
         return message;
     }
 
     private JsonNode message(HttpResponse<String> response, String id) {
         String contentType = response.headers().firstValue("Content-Type").orElse("application/json");
-        if (response.statusCode() >= 400 && !contentType.startsWith("application/json")) {
+        if (response.statusCode() >= 400 && !(contentType.startsWith("application/json")
+                && Json.isValid(response.body()) && Json.MAPPER.readTree(response.body()).has("jsonrpc"))) {
             throw new IllegalStateException("MCP server " + endpoint + " answered HTTP " + response.statusCode()
                     + " to tools/list: " + response.body());
         }
