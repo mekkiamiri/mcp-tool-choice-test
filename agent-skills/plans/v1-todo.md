@@ -26,7 +26,7 @@ Each task: a red `test:` commit, then a green `feat:` commit. Verify: `./mvnw ve
 - [ ] T7 SPI and recorder
   - Acceptance: REPLAY never calls; AUTO calls only absent cases and writes them; AUTO on stale fails; RECORD always calls and writes; LIVE calls and never writes; stale writes `.received.json`; usage summed.
   - Files: `ChoiceEngine.java`, `ChoiceEngineProvider.java`, `ChoiceRecorder.java`, test
-- [ ] Checkpoint B: core PIT ≥ 80 %
+- [x] Checkpoint B: core PIT ≥ 80 %
 - [ ] T8 McpCatalogReader
   - Acceptance: JSON and SSE answers, JSON-RPC error, unreachable server message, pagination by `nextCursor`, canonical schema.
   - Files: `mcp/.../McpCatalogReader.java`, test
@@ -39,7 +39,7 @@ Each task: a red `test:` commit, then a green `feat:` commit. Verify: `./mvnw ve
 - [ ] T11 Assertions and report
   - Acceptance: `assertThat(choice.forPrompt(..)).calls(..).withArgument(..).atLeast(k).outOf(n)` passes/fails with full message; report entry published; execution attempt fails.
   - Files: `ToolChoiceAssertions.java`, `ToolChoiceAssert.java`, tests
-- [ ] Checkpoint C: mcp, junit5 PIT ≥ 80 %
+- [x] Checkpoint C: mcp, junit5 PIT ≥ 80 %
 - [ ] T12 Spring AI engine
   - Acceptance: reads first tool call without executing (witness 0), system + user messages, no-tool text, prefixed name mapping, usage, provider supports `ChatModel` only.
   - Files: `spring-ai/.../SpringAiChoiceEngine.java`, `SpringAiChoiceEngineProvider.java`, `META-INF/services/...`, tests
