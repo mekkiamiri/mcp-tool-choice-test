@@ -81,7 +81,7 @@ class ToolChoiceAssertionsTest {
                 message(m -> m.startsWith("""
                         tool choice below threshold for case 'refund_with_ticket': "I am sick. Ticket B-2026-0042."
                         expected: refund_ticket(ticket=B-2026-0042), at least 2 out of 3
-                        actual  : 1 out of 3 (Wilson 95%: """ + Wilson.interval95(1, 3) + """
+                        actual  : 1 out of 3 (Wilson 95%:\s""" + Wilson.interval95(1, 3) + """
                         )
                         choices : no tool ×2, refund_ticket ×1
                           1. refund_ticket(ticket=B-2026-0042)

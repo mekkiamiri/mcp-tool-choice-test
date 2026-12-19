@@ -4,6 +4,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -13,6 +14,7 @@ import io.github.mekkiamiri.toolchoice.core.Catalog;
 import io.github.mekkiamiri.toolchoice.core.ChoiceEngine;
 import io.github.mekkiamiri.toolchoice.core.ChoiceRecorder;
 import io.github.mekkiamiri.toolchoice.core.EffectiveMode;
+import io.github.mekkiamiri.toolchoice.core.Verdict;
 
 public final class ToolChoice {
 
@@ -85,7 +87,29 @@ public final class ToolChoice {
         return recorder;
     }
 
-    void publish(Map<String, String> entries) {
+    String context(ChoiceRecorder.Outcome outcome) {
+        String source = switch (outcome.source()) {
+            case REPLAYED -> "choices replayed from " + cassette();
+            case RECORDED -> "choices recorded to " + cassette();
+            case LIVE -> "choices from the model, nothing written";
+        };
+        return "mode " + mode() + ", " + source + ", model " + engine.modelId() + ", catalog "
+                + catalog().fingerprint().shortSha() + ", execution attempts " + engine.executionAttempts() + ", tokens "
+                + outcome.usage().inputTokens() + " in / " + outcome.usage().outputTokens() + " out";
+    }
+
+    void report(PromptUnderTest prompt, Verdict verdict, ChoiceRecorder.Outcome outcome) {
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("toolchoice.case", prompt.caseId());
+        entries.put("toolchoice.verdict", (verdict.passed() ? "PASSED " : "FAILED ") + verdict.summary());
+        entries.put("toolchoice.mode", mode().toString());
+        entries.put("toolchoice.source", outcome.source().name());
+        entries.put("toolchoice.model", engine.modelId());
+        entries.put("toolchoice.catalog", catalog().fingerprint().sha256());
+        entries.put("toolchoice.cassette", cassette().toString());
+        entries.put("toolchoice.executionAttempts", String.valueOf(engine.executionAttempts()));
+        entries.put("toolchoice.inputTokens", String.valueOf(outcome.usage().inputTokens()));
+        entries.put("toolchoice.outputTokens", String.valueOf(outcome.usage().outputTokens()));
         publisher.accept(entries);
     }
 }
