@@ -1,0 +1,64 @@
+# spring-first-8822 tasks
+
+Each production task: a red `test:` commit, then a green `feat:` commit. Before `./mvnw`: `memory_pressure -Q` ≥ 30 % free, no `k6` running. JVM only on the workstation. No comments in code.
+
+- [ ] T0a Spike: MODERN tool repository without web transport
+  - Acceptance: an `ApplicationContextRunner` with only the MCP server common auto-configurations (`McpServerAutoConfiguration`, `McpServerModernAutoConfiguration`, `ModernToolCallbackConverterAutoConfiguration`, `McpServerAnnotationScannerAutoConfiguration`, `ModernServerSpecificationFactoryAutoConfiguration`) and `spring.ai.mcp.server.protocol=MODERN` exposes an `McpSyncToolRepository` that lists one `@McpTool`, one `ToolCallback` bean and one `List<McpSyncTool>` bean; no stdio transport started; `list(null, null)` works. Result written in the ADR table.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `pom.xml`, `spring/pom.xml`, `spring/src/test/.../ModernRepositorySpikeTest.java`, ADR
+- [ ] T0b Spike: model-level execution
+  - Acceptance: from the `AnthropicChatModel` 2.1.1 sources, the ADR says whether `ChatModel.call` alone executes tools; a test with a scripted `ChatModel` that answers a tool call proves that, through `ChatClient` with `ToolCallingAdvisor` (eligibility `false`), no `ToolCallback.call` is reached.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `spring/src/test/.../ExecutionDisabledSpikeTest.java`, ADR
+- [ ] T0c Spike: JSONAssert messages
+  - Acceptance: comparing the committed `mcp-contract.json` with a copy whose `refund_ticket` description, one prompt argument, one resource `mimeType` and one template changed gives messages naming `tools[name=refund_ticket]`, the prompt, `resources[uri=…]`, `resourceTemplates[uriTemplate=…]`; output identical on two runs. Decision written in the ADR.
+  - Verify: `./mvnw verify -pl contract -am`
+  - Files: `contract/pom.xml` (test scope), `contract/src/test/.../JsonAssertSpikeTest.java`, ADR
+- [ ] Checkpoint A: `./mvnw verify`; ADR updated; stop and tell the author if a spike breaks the spec
+- [ ] T1 Core SPIs and approved file
+  - Acceptance: `ToolSource`, `ChoiceModel` interfaces; `ApprovedChoices` format 2 read/write (model, system fingerprint, tools map, catalog fingerprint, entries `1..n` with prompt, choices, usage); `ApprovedChoices.changesFor(entry, catalog, system, model, prompt)` returns named changes (`tool 'x': description or input schema changed`, added, removed, system, model `a -> b`, prompt, no entry); same bytes for same content.
+  - Verify: `./mvnw verify -pl core`
+  - Files: `ToolSource.java`, `ChoiceModel.java`, `ApprovedChoices.java`, `ApprovedChoicesTest.java`
+- [ ] T2 `ContextToolSource`
+  - Acceptance: reads sync and async repositories with pagination; falls back to `ToolCallback` / `ToolCallbackProvider` beans through `McpModernToolUtils.toSyncTool`; duplicate name and empty catalog fail with readable messages; the club tools give the catalog fingerprint stored in today's club cassette.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `ContextToolSource.java`, `ContextToolSourceTest.java`
+- [ ] T3 `GuardedToolCallback` and `ChatModelChoiceModel`
+  - Acceptance: `ToolDefinition` built from `McpSchema.Tool` (name, description, input schema JSON); `call` records and throws `tool 'x' was executed`; first tool call read, arguments parsed, no-tool answer kept as text; `toolchoice.model` applied to the options; usage reported; a test that forces execution fails as specified.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `GuardedToolCallback.java`, `ChatModelChoiceModel.java`, tests
+- [ ] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`
+  - Acceptance: `ToolChoiceProperties` binds `mode`, `model`, `system`, `trials`, `dir`, `ci` (default from `CI` / `GITHUB_ACTIONS`); unknown mode fails at binding; `record` + `ci` fails at startup with `record is refused under CI`; `ChatModelChoiceModel` only when a `ChatModel` bean exists; imports file registered.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `ToolChoiceProperties.java`, `ToolChoiceAutoConfiguration.java`, `AutoConfigureToolChoice.java`, `META-INF/spring/...AutoConfigureToolChoice.imports`, test
+- [ ] T5 `ToolChoiceTester`, `ToolChoiceAssert`, listener
+  - Acceptance: `prompt(..).system(..).trials(n)` is an `AssertProvider`; `calls`, `callsOneOf`, `callsNoTool`, `withArgument`, `atLeast(k)` with V1 message content (k/n, Wilson, distribution, numbered choices, mode, model, catalog, tokens, file); `ToolChoiceTestExecutionListener` gives class and method, entries numbered per method.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `ToolChoiceTester.java`, `ToolChoiceRequest.java`, `ToolChoiceAssert.java`, `ToolChoiceTestExecutionListener.java`, `META-INF/spring.factories`
+- [ ] T6 Replay and record
+  - Acceptance: replay never calls the model; equal fingerprints replay; any change fails naming it and writes `<Class>.<method>.received.json`; `record` calls the model n times, writes `<Class>.<method>.approved.json`, still writes when the threshold fails; under CI received still written, approved never.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `ApprovedChoicesFiles.java`, `ToolChoiceTester.java`, tests
+- [ ] Checkpoint B: `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 %
+- [ ] T7 `@McpToolChoiceTest`
+  - Acceptance: slice loads `@McpTool` components, `@Tool` components, `ToolCallback(Provider)` beans and classes in `tools`; excludes other `@Component`s and web auto-configuration (no `ServletWebServerFactory`); `properties` attribute works; replay works with no `ChatModel`, `record` without one fails with the how-to message.
+  - Verify: `./mvnw verify -pl spring -am`
+  - Files: `McpToolChoiceTest.java`, `McpToolChoiceTypeExcludeFilter.java`, `McpToolChoiceTestContextBootstrapper.java`, imports file, test
+- [ ] T8 Club example migrated
+  - Acceptance: `ClubToolChoiceTest` is an `@McpToolChoiceTest` with no port or URL, replays the converted approved file with no model; a changed `refund_ticket` description fails naming only that tool and writes the received file; `@Tag("model")` test records with the real model (manual).
+  - Verify: `./mvnw verify -pl spring -am`; manual `./mvnw verify -pl spring -am -Dgroups=model -Dexcluded=none -Dtoolchoice.mode=record`
+  - Files: `spring/src/test/.../club/*`, `ClubToolChoiceTest.java`, `StaleApprovalTest.java`, `tool-choice/ClubToolChoiceTest.a_sick_supporter_is_refunded.approved.json`
+- [ ] T9 Contract from the context
+  - Acceptance: `ContextContractSource` lists tools, prompts, resources, templates from the repositories (absent section when no bean); canonical JSON byte-identical to today's `mcp-contract.json`; `McpContractTester.matchesApproved` with the two states and CI refusal; diff by JSONAssert or `McpContractDiff` per T0c.
+  - Verify: `./mvnw verify -pl contract,spring -am`
+  - Files: `ContextContractSource.java`, `McpContractTester.java`, `McpContractTesterAssert.java`, `ClubContractTest.java`, `mcp-contract.approved.json`
+- [ ] Checkpoint C: spec success criteria 2–7; one real-model run reported with cost
+- [ ] T10 Removal
+  - Acceptance: modules `mcp`, `junit5`, `spring-ai` and classes `CassetteMode`, `EffectiveMode`, `ModeSources`, `Cassette*`, `ChoiceEngine`, `ChoiceEngineProvider`, `ApprovalSettings` removed; spec criterion 1 grep empty; `./mvnw verify -Ppit` ≥ 80 % per module.
+  - Verify: `./mvnw verify -Ppit`
+  - Files: `pom.xml`, deleted directories
+- [ ] T11 Docs and CI
+  - Acceptance: README rewritten around `@McpToolChoiceTest` and `ToolChoiceTester` (real failure messages), `SPEC.md` folded and delta marked `implemented`, CI uploads `*.received.json` from the new path, `git grep -n -I -i -E -f ~/.config/git/motifs-interdits -- .` empty.
+  - Verify: `./mvnw verify`; read the README example against `ClubToolChoiceTest`
+  - Files: `README.md`, `agent-skills/SPEC.md`, `agent-skills/SPEC-spring-first-8822.md`, `.github/workflows/ci.yml`
+- [ ] Checkpoint D: author review
