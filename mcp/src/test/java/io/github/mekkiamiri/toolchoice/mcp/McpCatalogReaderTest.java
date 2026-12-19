@@ -140,6 +140,25 @@ class McpCatalogReaderTest {
     }
 
     @Test
+    void an_http_error_with_a_json_body_that_is_not_json_rpc_is_reported_with_its_status() throws IOException {
+        URI uri = serve(request -> new Answer(404, "application/json",
+                "{\"status\":404,\"error\":\"Not Found\",\"path\":\"/mcp\"}"));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).read())
+                .withMessage("MCP server " + uri + " answered HTTP 404 to tools/list: "
+                        + "{\"status\":404,\"error\":\"Not Found\",\"path\":\"/mcp\"}");
+    }
+
+    @Test
+    void an_http_error_carrying_a_json_rpc_error_reports_the_json_rpc_error() throws IOException {
+        URI uri = serve(request -> new Answer(400, "application/json",
+                "{\"jsonrpc\":\"2.0\",\"id\":\"tools-list-1\",\"error\":{\"code\":-32020,\"message\":\"bad header\"}}"));
+
+        assertThatIllegalStateException().isThrownBy(() -> new McpCatalogReader(uri).read())
+                .withMessage("the MCP server refused tools-list-1: bad header (code -32020)");
+    }
+
+    @Test
     void an_sse_stream_is_scanned_for_the_matching_id() {
         String stream = "event: message\nid: 1\ndata: {\"jsonrpc\":\"2.0\",\"id\":\"other\",\"result\":{}}\n\n"
                 + "data: {\"jsonrpc\":\"2.0\",\"id\":\"list\",\"result\":{\"tools\":[]}}\n\n";
