@@ -14,6 +14,7 @@ import io.github.mekkiamiri.toolchoice.core.Catalog;
 import io.github.mekkiamiri.toolchoice.core.ChoiceEngine;
 import io.github.mekkiamiri.toolchoice.core.ChoiceRecorder;
 import io.github.mekkiamiri.toolchoice.core.EffectiveMode;
+import io.github.mekkiamiri.toolchoice.core.Usage;
 import io.github.mekkiamiri.toolchoice.core.Verdict;
 
 public final class ToolChoice {
@@ -30,6 +31,7 @@ public final class ToolChoice {
     private final Consumer<Map<String, String>> publisher;
     private final Map<String, Integer> uses = new HashMap<>();
     private ChoiceRecorder recorder;
+    private Usage usage = Usage.UNKNOWN;
 
     ToolChoice(Settings settings, String testClass, String testMethod, Supplier<Catalog> catalog, ChoiceEngine engine,
             String label, Consumer<Map<String, String>> publisher) {
@@ -69,6 +71,16 @@ public final class ToolChoice {
 
     public ChoiceEngine engine() {
         return engine;
+    }
+
+    public synchronized Usage usage() {
+        return usage;
+    }
+
+    synchronized ChoiceRecorder.Outcome play(String caseId, String prompt, int trials) {
+        ChoiceRecorder.Outcome outcome = recorder().play(caseId, prompt, trials);
+        usage = usage.plus(outcome.usage());
+        return outcome;
     }
 
     public Path cassette() {

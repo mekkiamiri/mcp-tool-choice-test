@@ -27,7 +27,7 @@ public final class PromptUnderTest {
     }
 
     public ChoiceRecorder.Outcome play(int trials) {
-        return toolChoice.recorder().play(caseId, prompt, trials);
+        return toolChoice.play(caseId, prompt, trials);
     }
 
     @Override
