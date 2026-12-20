@@ -23,7 +23,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: reads sync and async repositories with pagination; falls back to `ToolCallback` / `ToolCallbackProvider` beans through `McpModernToolUtils.toSyncTool`; duplicate name and empty catalog fail with readable messages; the club tools give the catalog fingerprint stored in today's club cassette.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ContextToolSource.java`, `ContextToolSourceTest.java`
-- [ ] T3 `GuardedToolCallback` and `ChatModelChoiceModel`
+- [x] T3 `GuardedToolCallback` and `ChatModelChoiceModel`
   - Acceptance: `ToolDefinition` built from `McpSchema.Tool` (name, description, input schema JSON); `call` records and throws `tool 'x' was executed`; first tool call read, arguments parsed, no-tool answer kept as text; `toolchoice.model` applied to the options; usage reported; a test that forces execution fails as specified.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `GuardedToolCallback.java`, `ChatModelChoiceModel.java`, tests

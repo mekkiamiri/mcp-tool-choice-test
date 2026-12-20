@@ -45,7 +45,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 
 ### Phase B: Spring path
 - [x] T2 `ContextToolSource`.
-- [ ] T3 `GuardedToolCallback` and `ChatModelChoiceModel`.
+- [x] T3 `GuardedToolCallback` and `ChatModelChoiceModel`.
 - [ ] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`.
 - [ ] T5 `ToolChoiceTester`, `ToolChoiceAssert`, test listener.
 - [ ] T6 Replay and record.
