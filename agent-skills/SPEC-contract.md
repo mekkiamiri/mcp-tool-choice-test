@@ -1,6 +1,6 @@
 # Spec Delta: approved MCP contract
 
-Status: proposed. Validated by delegation while the author was away (19/12/2026), **to be re-read by the author**.
+Status: implemented, then re-sourced from the Spring context by [`SPEC-spring-first-8822.md`](SPEC-spring-first-8822.md) and folded into [`SPEC.md`](SPEC.md).
 Original spec: [`SPEC.md`](SPEC.md) (V1, shipped). Source study: the author's study on documentation and UI for Spring AI MCP servers (19/12/2026), which found that no standard static catalog format exists (the registry `server.json` and the Server Cards both omit tools, prompts and resources), and that no Java tool exports a catalog or shows its changes in a pull request.
 
 ## Objective

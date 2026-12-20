@@ -1,6 +1,6 @@
 # Spec Delta: spring-first-8822 — a Spring Test tool, phase 1
 
-Status: proposed, **to be validated by the author before any build**.
+Status: **implemented** (2026-12-20), folded into [`SPEC.md`](SPEC.md); open questions answered with the proposed options (see ADR, "Decisions taken during the build").
 Original specs: [`SPEC.md`](SPEC.md) (V1, shipped) and [`SPEC-contract.md`](SPEC-contract.md) (contract, shipped).
 Decision record: [`decisions/ADR-spring-first-8822-sdk-et-spring-test.md`](decisions/ADR-spring-first-8822-sdk-et-spring-test.md).
 Plan: [`plans/spring-first-8822-plan.md`](plans/spring-first-8822-plan.md), tasks [`plans/spring-first-8822-todo.md`](plans/spring-first-8822-todo.md).

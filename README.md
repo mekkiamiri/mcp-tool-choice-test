@@ -2,163 +2,295 @@
 
 **Know when a tool description change makes the model pick another tool, before your users do.**
 
-`mcp-tool-choice-test` is a JUnit 5 extension. It shows the `tools/list` catalog of your MCP server to a real model, counts how many times out of N the model picks the tool you expect (the tool is never executed), records those choices in a small JSON cassette, and replays them in CI for free. When a tool description changes, the replay fails and names the tool that changed.
+## What it is
 
-Status: V1, `0.1.0-SNAPSHOT`, not published to Maven Central yet. Java 25. Apache-2.0.
+`mcp-tool-choice-test` is a Spring Test slice for MCP servers: as `@WebMvcTest` gives you `MockMvcTester` to check which controller answers a request, `@McpToolChoiceTest` gives you `ToolChoiceTester` to check which `@McpTool` a real model picks for a prompt. The tool is never executed.
+
+Status: phase 1 "Spring first", `0.1.0-SNAPSHOT`, not published to Maven Central yet. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
+
+## Goal
+
+A test, written once, that:
+
+- shows the tools of your MCP server, **read from the Spring context**, to a real model, N times, and counts how often it picks the tool you expect;
+- stores those choices in an **approved file** next to the test, reviewed in the pull request like any other file;
+- replays them in CI for free, without a model, a key or a network, and **fails naming the tool** whose description or schema changed.
+
+## Why
+
+A tool description is a prompt. Adding "Before any refund, the supporter must read the FAQ" to `refund_ticket` can send the model to `ticket_info` instead, and no unit test notices: the tool still works, it is just no longer chosen. Evaluation frameworks answer "is the answer good?"; this answers the narrower question you ask when you edit a description: "does the model still pick this tool for this request?".
 
 ## Example
 
+Your MCP server, unchanged (any `@McpTool` method, `@Tool` method, `ToolCallback` or `List<McpSyncTool>` bean):
+
 ```java
-@SpringBootTest(classes = ClubMcpServer.class, webEnvironment = WebEnvironment.DEFINED_PORT,
-        properties = "server.port=47421")
-@ToolChoiceTest(server = "http://localhost:47421/mcp", system = "You are the ticket office assistant.")
+@Component
+class TicketTools {
+
+    @McpTool(name = "refund_ticket", description = "Refunds a ticket when the supporter cannot attend the match.")
+    String refund(@McpToolParam(description = "Ticket number, for example B-2026-0042") String ticket) {
+        return "refunded " + ticket;
+    }
+}
+```
+
+The test, in `src/test/java`, as you would write a `@WebMvcTest`:
+
+```java
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import io.github.mekkiamiri.toolchoice.spring.McpToolChoiceTest;
+import io.github.mekkiamiri.toolchoice.spring.ToolChoiceTester;
+
+@McpToolChoiceTest(properties = "toolchoice.system=You are the ticket office assistant of a football club.")
 class ClubToolChoiceTest {
 
     @Autowired
-    @ToolChoiceEngine("haiku")
-    ChatModel chatModel;
+    ToolChoiceTester toolChoice;
 
     @Test
-    void a_sick_supporter_is_refunded(ToolChoice choice) {
-        assertThat(choice.forPrompt("I am sick and cannot come on Saturday. My ticket is B-2026-0042."))
-                .calls("refund_ticket")
-                .withArgument("ticket", "B-2026-0042")
-                .atLeast(4).outOf(5);
+    void a_sick_supporter_is_refunded() {
+        assertThat(toolChoice.prompt("I am sick and cannot come on Saturday. My ticket is B-2026-0042.").trials(5))
+                .calls("refund_ticket").withArgument("ticket", "B-2026-0042").atLeast(4);
+    }
+
+    @Test
+    void a_greeting_calls_no_tool() {
+        assertThat(toolChoice.prompt("Hello!").trials(3)).callsNoTool().atLeast(3);
+    }
+
+    @Test
+    void a_kick_off_question_asks_the_schedule_or_the_ticket() {
+        assertThat(toolChoice.prompt("What time does Saturday's home match start?").trials(3))
+                .callsOneOf("match_schedule", "ticket_info").atLeast(2);
     }
 }
 ```
 
-The full, running version is [`ClubToolChoiceTest`](spring-ai/src/test/java/io/github/mekkiamiri/toolchoice/springai/ClubToolChoiceTest.java), with its cassette [`ClubToolChoiceTest.haiku.json`](spring-ai/src/test/resources/tool-choice/ClubToolChoiceTest.haiku.json).
+The first run has no approved file, so it fails and asks for a recording. Record once on your workstation, with a model the test provides:
 
-- **First run on your machine** (mode `AUTO`): the model is called 5 times, the choices are written to `src/test/resources/tool-choice/ClubToolChoiceTest.haiku.json`. Commit it.
-- **In CI** (`CI=true`, mode `REPLAY`): 0 model call, 0 $, no key. The catalog is still read from your real server.
-- **Someone adds a sentence to the `refund_ticket` description**: the replay fails with
+```java
+@TestConfiguration
+class TestModel {
 
-  ```
-  [STALE_CASSETTE] stale cassette for case 'a_sick_supporter_is_refunded': definition of 'refund_ticket'
-  changed (description or input schema). Run with -Dtoolchoice.mode=record, review the diff and commit it.
-  ```
+    @Bean
+    ChatModel chatModel() {
+        return AnthropicChatModel.builder()
+                .options(AnthropicChatOptions.builder().model("claude-haiku-5-5").maxTokens(1024).build())
+                .build();
+    }
+}
+```
 
-  and `ClubToolChoiceTest.haiku.received.json` shows the current catalog next to the cassette.
-- **You re-record** (`-Dtoolchoice.mode=record`): if the new description pushes the model elsewhere, the test fails for the right reason:
+```
+./mvnw test -Dtest=ClubToolChoiceTest -Dtoolchoice.mode=record   # with @Import(TestModel.class) on the test
+git diff src/test/resources/tool-choice                          # review the choices, commit them
+```
 
-  ```
-  tool choice below threshold for case 'a_sick_supporter_is_refunded': "I am sick and cannot come on Saturday. ..."
-  expected: refund_ticket(ticket=B-2026-0042), at least 4 out of 5
-  actual  : 0 out of 5 (Wilson 95%: 0.00 – 0.43)
-  choices : ticket_info ×5
-    1. ticket_info(ticket=B-2026-0042)
-    ...
-  mode RECORD, choices recorded to src/test/resources/tool-choice/ClubToolChoiceTest.haiku.json,
-  model claude-haiku-5-5, catalog c32cae01c28a, execution attempts 0, tokens 3265 in / 1040 out
-  ```
+From then on, `./mvnw test` replays the approved files: no model, no key, no network.
 
-  This is a real message: the first recording of this repository's own example scored 0 out of 5 because Haiku looked the ticket up before refunding it. A clearer `refund_ticket` description fixed it (5 out of 5), and the stale cassette forced a deliberate re-recording. The whole loop cost about a third of a cent.
+`assertThat` is plain AssertJ: the request is an `AssertProvider`, as `MvcTestResult` is for `MockMvcTester`. The running version is [`ClubToolChoiceTest`](spring/src/test/java/io/github/mekkiamiri/toolchoice/spring/club/ClubToolChoiceTest.java); its approved files are in [`spring/src/test/resources/tool-choice`](spring/src/test/resources/tool-choice).
+
+What the slice loads, as `@WebMvcTest` does for controllers:
+
+- the components that declare `@McpTool` or Spring AI `@Tool` methods, `ToolCallback` and `ToolCallbackProvider` components, and the beans of your `@SpringBootConfiguration` (here the club's `List<McpSyncTool>`);
+- the MCP server auto-configurations that fill the MODERN tool, prompt and resource repositories (`spring.ai.mcp.server.protocol=MODERN`, as for the real server);
+- **not** the web transport: no port, no URL, no other `@Service` or `@Repository`.
+
+`tools = RefundTools.class` limits the components as `controllers` does; `properties`, `useDefaultFilters`, `includeFilters` and `excludeFilters` work as on any Boot slice. `@AutoConfigureToolChoice` adds the same beans to any `@SpringBootTest`.
+
+The `ChatModel` comes from your test, and only `record` needs it: `@Import` a configuration that declares it, or add a `@TestConfiguration`. A `ChoiceModel` bean, if you declare one, wins over the `ChatModel`. A recorded result can be asserted once: `ToolChoiceResult result = toolChoice.prompt(..).result(); assertThat(result)...`.
 
 ## How it works
 
-1. **Read the catalog.** `McpCatalogReader` calls `tools/list` on your server (Streamable HTTP, MCP spec `2026-07-28`, JSON or SSE, pagination) and computes a SHA-256 fingerprint of each tool (name, description, canonical input schema) and of the whole catalog.
-2. **Never execute.** The Spring AI adapter serves the catalog through a `WitnessServer`, an MCP server that refuses every `tools/call` and counts the attempts. Spring AI gets its tool callbacks from the witness, tool execution is disabled, and only the first tool call of the answer is read. Any execution attempt fails the test, even if the choice was right.
-3. **Count.** `atLeast(k).outOf(n)` is the threshold everyone reads. The verdict also shows the 95 % Wilson interval of k/n, so that "4 out of 5" is read as what it is: an alarm, not a proof (4/5 has a lower bound of 0.38).
-4. **Record and replay.** The cassette stores decisions only (tool, arguments or answer text, token usage), one entry per case id, with the fingerprints of the catalog and of the system prompt and the model id. No header, no key, no raw provider payload: it reads well in code review.
+1. **Catalog from the context.** `ContextToolSource` reads every `McpSyncToolRepository` and `McpAsyncToolRepository` bean, page after page: they are the objects that answer `tools/list`, so `@McpTool` methods, `ToolCallback` beans and `List<McpSyncTool>` beans all end up there. Without the MCP server starter it converts the `ToolCallback` beans with Spring AI's own `McpModernToolUtils`. Each tool gets a SHA-256 fingerprint (name, description, canonical input schema).
+2. **Never execute.** `ChatModelChoiceModel` calls your `ChatModel` through a `ChatClient` whose `ToolCallingAdvisor` never executes (`toolExecutionEligibilityChecker(response -> false)`), with one `GuardedToolCallback` per tool whose `call` records the attempt and throws. Only the first tool call of the answer is read. An execution attempt fails the test with `tool 'refund_ticket' was executed`, even if the choice was right.
+3. **Count.** `atLeast(k)` out of the `trials(n)` choices. The message also shows the 95 % Wilson interval: 4 out of 5 has a lower bound of 0.38, an alarm, not a proof.
+4. **Approve.** The choices go to `<TestClass>.<method>.approved.json` (ApprovalTests naming), with the model id and the fingerprints of the system prompt and of each tool. A `TestExecutionListener` names the file; several prompts in one method are entries `1`, `2`, ….
 
-| Mode | Calls the model | Writes the cassette | Default when |
+### Two states, approval testing
+
+| `toolchoice.mode` | Calls the model | Writes | On a change |
 |---|---|---|---|
-| `REPLAY` | never | never | `CI=true` or `GITHUB_ACTIONS=true` |
-| `AUTO` | only for cases absent from the cassette | adds them | on a workstation |
-| `RECORD` | always | rewrites the cases it plays | asked for |
-| `LIVE` | always | never | asked for |
+| `replay` (default, everywhere) | never | `<TestClass>.<method>.received.json` when something changed | fails and names it |
+| `record` (on a workstation, on purpose) | `trials` times | `<TestClass>.<method>.approved.json` (the git diff is the review) | records it, then checks the threshold |
 
-Resolution: `-Dtoolchoice.mode` > `TOOLCHOICE_MODE` > `@ToolChoiceTest(mode = …)` > CI detection > `AUTO`. A misspelled mode fails. **CI never writes**: `AUTO` or `RECORD` under CI is downgraded to `REPLAY`, and the failure message says so. A stale case always fails in `REPLAY` and `AUTO`; `AUTO` never refreshes it silently.
+**CI never writes the approved file**: `toolchoice.mode=record` with `CI=true` or `GITHUB_ACTIONS=true` (or `toolchoice.ci=true`) fails at context start with `record is refused under CI`. The received file is still written (it is git-ignored, and the CI workflow keeps it as an artifact).
 
-Failure codes (`ToolChoiceCassetteException.code()`): `MISSING_RECORDING`, `STALE_CASSETTE` (catalog, system prompt or model changed, with the list of changes), `PROMPT_CHANGED` (same case id, new text), `NOT_ENOUGH_TRIALS`.
+Replay compares, entry by entry, the model, the system prompt, each tool, the prompt and the number of trials, and names every difference: `tool 'refund_ticket': description or input schema changed`, `tool 'faq' added`, `tool 'x' removed`, `system prompt changed`, `model changed: a -> b`, `prompt changed`, `trials changed: 3 -> 5`, `no approved entry`. A threshold failure in `record` still writes the file: the measure is the point.
 
-Configuration: `-Dtoolchoice.server`, `-Dtoolchoice.mode`, `-Dtoolchoice.cassettes` (default `src/test/resources/tool-choice`), or the attributes of `@ToolChoiceTest`. Each verdict is also published as a JUnit report entry (`toolchoice.verdict`, `toolchoice.mode`, `toolchoice.catalog`, tokens…).
+### Real failure messages
+
+Someone adds the FAQ sentence to `refund_ticket` ([`StaleApprovalTest`](spring/src/test/java/io/github/mekkiamiri/toolchoice/spring/club/StaleApprovalTest.java)):
+
+```
+approved choices do not match for case 'StaleApprovalTest.a_sick_supporter_is_refunded #1': tool 'refund_ticket': description or input schema changed
+approved file: target/stale-approval/StaleApprovalTest.a_sick_supporter_is_refunded.approved.json
+received file: target/stale-approval/StaleApprovalTest.a_sick_supporter_is_refunded.received.json
+run with toolchoice.mode=record, review the diff, commit
+```
+
+The new description pushes the model elsewhere when you record (message format from [`ToolChoiceAssertTest`](spring/src/test/java/io/github/mekkiamiri/toolchoice/spring/ToolChoiceAssertTest.java)):
+
+```
+tool choice below threshold for case 'ClubTest.sick #1': "I am sick."
+expected: refund_ticket(ticket=B-2026-0042), at least 4 out of 5
+actual  : 2 out of 5 (Wilson 95%: 0.12 – 0.77)
+choices : refund_ticket ×3, no tool ×1, ticket_info ×1
+  1. refund_ticket(ticket=B-2026-0042)
+  2. refund_ticket(ticket=B-1)
+  3. no tool: "Please read the FAQ."
+  4. refund_ticket(ticket=B-2026-0042)
+  5. ticket_info(ticket=B-2026-0042)
+mode replay, model claude-haiku-5-5, catalog 026ff31c5ed8, tokens 5120 in / 41 out, approved file tool-choice/ClubTest.sick.approved.json
+```
+
+### Properties
+
+| Property | Default | Meaning |
+|---|---|---|
+| `toolchoice.mode` | `replay` | `replay` or `record`; anything else fails at startup |
+| `toolchoice.system` | empty | system prompt; `prompt(..).system(..)` overrides it per request |
+| `toolchoice.trials` | `5` | trials per prompt; `prompt(..).trials(n)` overrides it |
+| `toolchoice.model` | the `ChatModel` default | model id sent in the options and stored in the approved file |
+| `toolchoice.dir` | `src/test/resources/tool-choice` | approved and received files |
+| `toolchoice.ci` | `true` when `CI` or `GITHUB_ACTIONS` is `true` | refuses `record` |
+
+Any Spring property source works: `@McpToolChoiceTest(properties = …)`, `application.properties`, `-Dtoolchoice.mode=record` (unless the test sets the same property inline, which wins), `TOOLCHOICE_MODE=record`.
 
 ## Approved MCP contract
 
-There is no OpenAPI file for an MCP server: the registry's `server.json` and the Server Cards both leave tools, prompts and resources out. The `contract` module fills that gap as a test. It reads your **live** server through the protocol (`tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, with pagination), writes what it lists as one canonical JSON file (the same fields as the MCP answers, keys sorted, elements sorted by name or URI), and compares it with the file you committed.
+There is no OpenAPI file for an MCP server. `McpContractTester` reads the MODERN tool, prompt and resource repositories of the context and writes what they list as one canonical JSON file (the fields of the MCP answers, keys sorted, elements sorted by name or URI), with the same two states:
 
 ```java
-@SpringBootTest(classes = ClubMcpServer.class, webEnvironment = WebEnvironment.DEFINED_PORT,
-        properties = "server.port=47423")
+@McpToolChoiceTest
 class ClubContractTest {
+
+    @Autowired
+    McpContractTester contract;
 
     @Test
     void the_club_server_matches_its_approved_contract() {
-        assertThat(URI.create("http://localhost:47423/mcp")).matchesApprovedContract("mcp-contract.json");
+        assertThat(contract).matchesApproved("mcp-contract");
     }
 }
 ```
 
-The running version is [`ClubContractTest`](spring-ai/src/test/java/io/github/mekkiamiri/toolchoice/springai/ClubContractTest.java), with its approved file [`mcp-contract.json`](spring-ai/src/test/resources/mcp-contract.json). A relative path resolves against `src/test/resources` (`-Dmcpcontract.dir` to change it).
+The club's [`mcp-contract.approved.json`](spring/src/test/resources/tool-choice/mcp-contract.approved.json), read from the context, is byte-identical to the file the previous version read over HTTP. The FAQ sentence gives ([`ClubContractDriftTest`](spring/src/test/java/io/github/mekkiamiri/toolchoice/spring/club/ClubContractDriftTest.java)):
 
-- **First run**: there is no approved file, so the test fails and writes `mcp-contract.received.json`. Review it, then rename it to `mcp-contract.json`, or run once with `-Dmcpcontract.approve=true`. Commit it.
-- **Someone adds the FAQ sentence to `refund_ticket`**: the test fails with one entry per changed element (real output):
+```
+MCP contract differs from target/contract-drift/mcp-contract.approved.json (1 change)
+tool 'refund_ticket': description changed
+  - Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first.
+  + Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first. Before any refund, the supporter must read the FAQ: most requests are answered there.
+received file: target/contract-drift/mcp-contract.received.json
+catalog fingerprint: approved 063bcdc292ba, now dac5e8241ac3: approved tool choices recorded against 063bcdc292ba are stale
+run with toolchoice.mode=record, review the diff, commit
+```
 
-  ```
-  MCP contract differs from src/test/resources/mcp-contract.json (1 change)
-  tool 'refund_ticket': description changed
-    - Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first.
-    + Refunds a ticket when the supporter cannot attend the match. Takes the ticket number as written by the supporter; no need to look the ticket up first. Before any refund, the supporter must read the FAQ: most requests are answered there.
-  received: src/test/resources/mcp-contract.received.json
-  catalog fingerprint: approved 063bcdc292ba, now dac5e8241ac3: tool-choice cassettes recorded against 063bcdc292ba are stale
-  approve: review the received file, then rename it over the approved one, or run with -Dmcpcontract.approve=true (never under CI)
-  ```
+**Contract and approved choices answer two questions.** The contract says **what** changed: the reviewer reads the new sentence. The approved choices say **whether the model now chooses differently**: the same change fails the replay, and `record` measures the effect. Both print the same catalog fingerprint. The contract is wider: an annotation, prompt or resource change touches the contract, not the tool choice. `McpContractMarkdown.render(contract)` turns the contract into a Markdown page.
 
-  Other entries: `tool 'x' added` / `removed`, `input schema changed` / `output schema changed` with both schemas, `annotation destructiveHint changed: false -> true` (one line per annotation), any other field with both values, and the same for prompts, resources and resource templates.
-- **CI never writes the approved file**: under `CI=true` or `GITHUB_ACTIONS=true` (or `-Dmcpcontract.ci=true`), `-Dmcpcontract.approve=true` is ignored and the message says so. The received file is still written (it is git-ignored, and the CI workflow keeps it as an artifact).
+## Architecture
 
-`McpContractMarkdown.render(contract)` turns the same contract into a Markdown page (tools with annotations and a parameter table, prompts with their arguments, resources), for a pull request or a docs folder.
+```mermaid
+flowchart LR
+    subgraph test["Your test, Spring TestContext"]
+        T["@McpToolChoiceTest<br/>ToolChoiceTester, McpContractTester"]
+    end
+    subgraph spring["mcp-tool-choice-test-spring"]
+        L["ToolChoiceTestExecutionListener"]
+        S["ContextToolSource<br/>ContextContractSource"]
+        M["ChatModelChoiceModel<br/>GuardedToolCallback"]
+    end
+    subgraph core["mcp-tool-choice-test-core, no framework"]
+        C["Catalog, fingerprints, Expectation, Threshold,<br/>Wilson, Verdict, ApprovedChoices<br/>SPI ToolSource, ChoiceModel"]
+    end
+    subgraph contract["mcp-tool-choice-test-contract"]
+        K["McpContract, McpContractDiff,<br/>McpContractMarkdown"]
+    end
+    R["MODERN repositories of the context<br/>@McpTool, ToolCallback, List of McpSyncTool"]
+    CM["Your ChatModel"]
+    L --> T
+    T --> S
+    T --> M
+    S --> R
+    M --> CM
+    S --> C
+    M --> C
+    S --> K
+    K --> C
+```
 
-**Contract and cassette answer two different questions.** The contract says **what** changed: the reviewer reads the new sentence in the diff. The cassette says **whether the model now chooses differently**: the same change makes the replay fail with `STALE_CASSETTE`, and re-recording (`-Dtoolchoice.mode=record`) measures the effect on the model's choice. Both print the same catalog fingerprint (`063bcdc292ba` above is the one stored in [`ClubToolChoiceTest.haiku.json`](spring-ai/src/test/resources/tool-choice/ClubToolChoiceTest.haiku.json)), so a reviewer can tell which cassettes a contract change makes stale. Note that the contract is wider: a changed annotation, prompt or resource changes the contract but not the catalog fingerprint, because the model's tool choice only sees names, descriptions and input schemas.
-
-Not in this module: an export endpoint inside the application and a UI to try the tools (springdoc's `/mcp-ui` and `spring-ai-mcp-inspector` do that), server info and capabilities, authenticated reads per role. See [`agent-skills/SPEC-contract.md`](agent-skills/SPEC-contract.md).
-
-## Modules
+```mermaid
+sequenceDiagram
+    participant Test as Test method
+    participant L as TestExecutionListener
+    participant T as ToolChoiceTester
+    participant S as ContextToolSource
+    participant F as Approved file
+    participant M as ChatModelChoiceModel
+    L->>T: start(test class, method)
+    Test->>T: assertThat(prompt(..).trials(5))
+    T->>S: catalog()
+    alt toolchoice.mode=replay
+        T->>F: read entry, compare fingerprints
+        alt nothing changed
+            F-->>T: approved choices
+        else something changed
+            T->>F: write received file
+            T-->>Test: fail, name the change
+        end
+    else toolchoice.mode=record
+        loop trials
+            T->>M: choose(catalog, system, prompt)
+            M-->>T: first tool call, never executed
+        end
+        T->>F: write approved file
+    end
+    T-->>Test: ToolChoiceAssert, atLeast(4), Wilson interval
+    L->>T: finish()
+```
 
 | Artifact | What | Depends on |
 |---|---|---|
-| `mcp-tool-choice-test-core` | catalog, fingerprints, expectations, Wilson, verdicts, cassette, modes, `ChoiceEngine` SPI | Jackson |
-| `mcp-tool-choice-test-mcp` | `tools/list` reader, witness server | core, JDK HTTP only |
-| `mcp-tool-choice-test-junit5` | `@ToolChoiceTest`, `@ToolChoiceEngine`, `ToolChoice`, AssertJ assertions | core, mcp, JUnit Jupiter, AssertJ |
-| `mcp-tool-choice-test-contract` | approved MCP contract: canonical JSON of tools, prompts and resources, element diff, `matchesApprovedContract`, Markdown page | core, mcp, AssertJ |
-| `mcp-tool-choice-test-spring-ai` | `ChatModel` adapter, found by `ServiceLoader` | core, mcp, Spring AI 2.1 |
+| `mcp-tool-choice-test-core` | catalog, fingerprints, choice, expectation, threshold, Wilson, verdict, approved file, `ToolSource` and `ChoiceModel` SPIs | Jackson |
+| `mcp-tool-choice-test-contract` | canonical MCP contract, element diff, Markdown page | core |
+| `mcp-tool-choice-test-spring` | `@McpToolChoiceTest`, `@AutoConfigureToolChoice`, `ToolChoiceTester`, `McpContractTester`, `ContextToolSource`, `ChatModelChoiceModel` | core, contract, Spring AI 2.1 MCP and chat client, Spring Boot test autoconfigure, AssertJ |
 
-Any other framework plugs in by implementing `ChoiceEngine` (`choose(catalog, systemPrompt, userPrompt)`, `modelId()`), or a `ChoiceEngineProvider` registered in `META-INF/services`.
+## Next: Quarkus, then a shared core
+
+Phases 2 and 3 are not built; the seams they need are. `ToolSource` (`Catalog catalog()`) and `ChoiceModel` (`choose(catalog, system, user)`, `modelId()`) live in `core`, which depends on Jackson only, and so do `ApprovedChoices`, `Verdict` and the fingerprints; the contract module depends on core only. A Quarkus adapter would be one more module: a `ToolSource` over the tools Quarkus MCP Server registers, a `ChoiceModel` over a LangChain4j chat model with tools sent but never executed, and a tester bean for `@QuarkusTest` with a JUnit callback that gives the test name. The Quarkus APIs are not verified yet: the change is to be checked before it is specified ([`agent-skills/SPEC-spring-first-8822.md`](agent-skills/SPEC-spring-first-8822.md), "Out of Scope").
 
 ## How it compares
 
-Read in their code (revisions in the design notes), not only in their READMEs. Each of these does something better than this project.
+Read in their code, not only in their READMEs. Each of these does something better than this project.
 
-| | Choice without execution | N trials and a threshold | Replay | Fails and names the changed tool | JUnit 5 |
+| | Choice without execution | N trials and a threshold | Replay | Fails and names the changed tool | Spring Test |
 |---|---|---|---|---|---|
-| **Dokimos** (Java, MIT) | you write the call | yes, `runs(N)`, plus a statistical regression gate | committed baseline, "a CI run never writes a baseline" | no | yes, `@DatasetSource` |
-| **PUnit** (Java, Apache-2.0) | n/a | yes, and much better statistics: Wilson, Clopper-Pearson, refuses an infeasible configuration | no | no | yes |
+| **Dokimos** (Java, MIT) | you write the call | yes, `runs(N)`, plus a statistical regression gate | committed baseline, "a CI run never writes a baseline" | no | JUnit 5 |
+| **PUnit** (Java, Apache-2.0) | n/a | yes, and much better statistics: Wilson, Clopper-Pearson, refuses an infeasible configuration | no | no | JUnit 5 |
 | **MCPJam SDK** (TypeScript, MIT) | no, its loop executes the tools | yes, `iterations`, accuracy, recall | traces on their platform | no | no |
-| **cassette4j** (Java, Apache-2.0) | n/a | no | yes, HTTP-level, `REPLAY` on CI | the replay fails when the request changes, but says "no match", not which tool | yes |
-| **mcp-tool-choice-test** | yes, enforced by a witness | `atLeast(k).outOf(n)` + Wilson in the report | decisions, per case | yes | yes |
-
-Honest summary: the pieces exist. Dokimos and PUnit are stronger evaluation and statistics frameworks; cassette4j is a general HTTP recorder. What this project adds is the assembly for one narrow question (does the model still pick this MCP tool?) and a replay that fails with the cause instead of silently re-calling the model or silently replaying an old choice.
+| **cassette4j** (Java, Apache-2.0) | n/a | no | yes, HTTP-level | the replay fails when the request changes, but says "no match" | JUnit 5 |
+| **mcp-tool-choice-test** | yes, an advisor that never executes plus guarded callbacks | `atLeast(k)` + Wilson in the message | approved file per test method | yes | yes, a test slice |
 
 ## What it is not
 
 - Not an evaluation framework: no LLM judge, no answer-quality score, no datasets of conversations.
-- Not a multi-turn or trajectory test: V1 checks the **first** tool chosen for **one** prompt.
-- Not a tool tester: tools are never executed. Test your tools' behavior with ordinary tests.
-- Not an HTTP recorder: it records decisions, not bytes.
+- Not a multi-turn or trajectory test: it checks the **first** tool chosen for **one** prompt.
+- Not a tool tester: tools are never executed. Test their behavior with ordinary tests.
+- Not a remote-server tester: the tools come from your application context, not from a URL.
 - Not a proof of reliability: 5 trials is an alarm. Use more trials and read the Wilson interval before claiming a rate.
-
-## Not in V1
-
-LangChain4j and Quarkus adapters, several models per class (`@TestTemplate`), cases in YAML/JSON files, `passRate(p).withConfidence(c)` with an infeasibility check, `withExactArguments` and schema validation of arguments, JSON report files, cost announcement and budget ceiling, provider prompt caching, BOM, Maven Central. See [`agent-skills/SPEC.md`](agent-skills/SPEC.md).
 
 ## Build
 
 ```
 ./mvnw verify                 # no model, no key
 ./mvnw verify -Ppit           # mutation tests, threshold 80 % per module
-./mvnw verify -pl spring-ai -am -Dexcluded=none -Dgroups=model   # real model, needs ANTHROPIC_* variables
+./mvnw verify -pl spring -am -Dexcluded=none -Dgroups=model   # real model, ANTHROPIC_* variables, records to target/model-run
 ```
 
 A devcontainer is provided ([`docs/devcontainer.md`](docs/devcontainer.md), in French).
