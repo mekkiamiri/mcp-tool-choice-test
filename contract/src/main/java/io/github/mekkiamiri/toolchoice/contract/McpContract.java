@@ -1,6 +1,5 @@
 package io.github.mekkiamiri.toolchoice.contract;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,7 +10,7 @@ import java.util.stream.Collectors;
 import io.github.mekkiamiri.toolchoice.core.Catalog;
 import io.github.mekkiamiri.toolchoice.core.CatalogFingerprint;
 import io.github.mekkiamiri.toolchoice.core.Json;
-import io.github.mekkiamiri.toolchoice.mcp.McpCatalogReader;
+import io.github.mekkiamiri.toolchoice.core.ToolDescriptor;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.util.DefaultIndenter;
 import tools.jackson.core.util.DefaultPrettyPrinter;
@@ -32,14 +31,28 @@ public final class McpContract {
         this.json = json;
     }
 
-    public static McpContract read(URI endpoint) {
-        McpCatalogReader reader = new McpCatalogReader(endpoint);
+    public static McpContract of(Map<String, ? extends List<?>> sections) {
         ObjectNode json = Json.MAPPER.createObjectNode();
-        for (Section section : Section.ALL) {
-            reader.listIfServed(section.method(), section.field())
-                    .ifPresent(items -> json.set(section.field(), Json.MAPPER.valueToTree(items)));
+        sections.forEach((field, items) -> json.set(field, withoutNulls(Json.MAPPER.valueToTree(items))));
+        return parse(Json.MAPPER.writeValueAsString(json));
+    }
+
+    private static JsonNode withoutNulls(JsonNode node) {
+        if (node.isObject()) {
+            ObjectNode result = Json.MAPPER.createObjectNode();
+            for (Map.Entry<String, JsonNode> field : node.properties()) {
+                if (!field.getValue().isNull()) {
+                    result.set(field.getKey(), withoutNulls(field.getValue()));
+                }
+            }
+            return result;
         }
-        return canonical(json);
+        if (node.isArray()) {
+            ArrayNode result = Json.MAPPER.createArrayNode();
+            node.forEach(element -> result.add(withoutNulls(element)));
+            return result;
+        }
+        return node;
     }
 
     public static McpContract parse(String text) {
@@ -89,7 +102,13 @@ public final class McpContract {
     }
 
     public Catalog catalog() {
-        return McpCatalogReader.catalog(section("tools").orElse(List.of()));
+        List<ToolDescriptor> tools = new ArrayList<>();
+        for (JsonNode tool : section("tools").orElse(List.of())) {
+            JsonNode schema = tool.path("inputSchema");
+            tools.add(new ToolDescriptor(tool.path("name").asString(), tool.path("description").asString(""),
+                    Json.MAPPER.writeValueAsString(schema.isMissingNode() ? Json.MAPPER.createObjectNode() : schema)));
+        }
+        return new Catalog(tools);
     }
 
     public CatalogFingerprint fingerprint() {

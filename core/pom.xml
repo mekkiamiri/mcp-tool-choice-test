@@ -10,7 +10,7 @@
   </parent>
   <artifactId>mcp-tool-choice-test-core</artifactId>
   <name>mcp-tool-choice-test-core</name>
-  <description>Framework-free core: catalog fingerprints, expectations, verdicts, cassettes and the ChoiceEngine SPI.</description>
+  <description>Framework-free core: catalog fingerprints, expectations, verdicts, approved choices and the ToolSource and ChoiceModel SPIs.</description>
 
   <dependencies>
     <dependency>

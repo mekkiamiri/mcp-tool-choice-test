@@ -10,16 +10,17 @@
   </parent>
   <artifactId>mcp-tool-choice-test-contract</artifactId>
   <name>mcp-tool-choice-test-contract</name>
-  <description>Approved MCP contract: the tools, prompts and resources a live MCP server lists, compared with a committed file.</description>
+  <description>Canonical MCP contract: the tools, prompts and resources an MCP server lists, as one JSON file, with an element diff and a Markdown page.</description>
 
   <dependencies>
     <dependency>
       <groupId>io.github.mekkiamiri</groupId>
-      <artifactId>mcp-tool-choice-test-mcp</artifactId>
+      <artifactId>mcp-tool-choice-test-core</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.assertj</groupId>
-      <artifactId>assertj-core</artifactId>
+      <groupId>org.skyscreamer</groupId>
+      <artifactId>jsonassert</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

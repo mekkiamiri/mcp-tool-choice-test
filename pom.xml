@@ -9,7 +9,7 @@
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>mcp-tool-choice-test</name>
-  <description>JUnit 5 tests that check which MCP tool a real model picks, without executing it, replayed for free in CI.</description>
+  <description>A Spring Test slice that checks which MCP tool a real model picks, without executing it, replayed for free in CI from approved files.</description>
   <url>https://github.com/mekkiamiri/mcp-tool-choice-test</url>
 
   <licenses>
@@ -28,10 +28,8 @@
 
   <modules>
     <module>core</module>
-    <module>mcp</module>
-    <module>junit5</module>
     <module>contract</module>
-    <module>spring-ai</module>
+    <module>spring</module>
   </modules>
 
   <properties>
@@ -67,17 +65,12 @@
       </dependency>
       <dependency>
         <groupId>io.github.mekkiamiri</groupId>
-        <artifactId>mcp-tool-choice-test-mcp</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.github.mekkiamiri</groupId>
-        <artifactId>mcp-tool-choice-test-junit5</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.github.mekkiamiri</groupId>
         <artifactId>mcp-tool-choice-test-contract</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.mekkiamiri</groupId>
+        <artifactId>mcp-tool-choice-test-spring</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>
