@@ -102,6 +102,16 @@ class ToolChoiceAssertTest {
     }
 
     @Test
+    void a_result_is_itself_an_assertj_provider() {
+        ToolChoiceResult result = new ToolChoiceResult("c", "p", List.of(NONE, NONE), "record", "m", CATALOG.fingerprint(),
+                Usage.UNKNOWN, Path.of("f.approved.json"));
+
+        assertThat(result).callsNoTool().atLeast(2);
+        assertThatThrownBy(() -> assertThat(result).calls("refund_ticket").atLeast(1))
+                .hasMessageContaining("actual  : 0 out of 2");
+    }
+
+    @Test
     void the_result_context_line_names_the_mode_the_model_the_catalog_the_tokens_and_the_file() {
         ToolChoiceResult result = new ToolChoiceResult("c", "p", List.of(NONE), "record", "m", CATALOG.fingerprint(),
                 new Usage(1, 2), Path.of("f.approved.json"));
