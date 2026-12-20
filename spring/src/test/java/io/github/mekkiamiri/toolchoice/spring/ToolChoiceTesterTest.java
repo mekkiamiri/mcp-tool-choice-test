@@ -50,6 +50,7 @@ class ToolChoiceTesterTest {
         assertThat(result.catalog()).isEqualTo(CATALOG.fingerprint());
         assertThat(result.usage()).isEqualTo(new Usage(300, 30));
         assertThat(result.approvedFile()).isEqualTo(dir.resolve("ToolChoiceTesterTest.sick.approved.json"));
+        assertThat(result.approvedFile()).exists();
     }
 
     @Test
