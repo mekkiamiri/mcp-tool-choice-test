@@ -31,7 +31,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `ToolChoiceProperties` binds `mode`, `model`, `system`, `trials`, `dir`, `ci` (default from `CI` / `GITHUB_ACTIONS`); unknown mode fails at binding; `record` + `ci` fails at startup with `record is refused under CI`; `ChatModelChoiceModel` only when a `ChatModel` bean exists; imports file registered.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ToolChoiceProperties.java`, `ToolChoiceAutoConfiguration.java`, `AutoConfigureToolChoice.java`, `META-INF/spring/...AutoConfigureToolChoice.imports`, test
-- [ ] T5 `ToolChoiceTester`, `ToolChoiceAssert`, listener
+- [x] T5 `ToolChoiceTester`, `ToolChoiceAssert`, listener
   - Acceptance: `prompt(..).system(..).trials(n)` is an `AssertProvider`; `calls`, `callsOneOf`, `callsNoTool`, `withArgument`, `atLeast(k)` with V1 message content (k/n, Wilson, distribution, numbered choices, mode, model, catalog, tokens, file); `ToolChoiceTestExecutionListener` gives class and method, entries numbered per method.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ToolChoiceTester.java`, `ToolChoiceRequest.java`, `ToolChoiceAssert.java`, `ToolChoiceTestExecutionListener.java`, `META-INF/spring.factories`

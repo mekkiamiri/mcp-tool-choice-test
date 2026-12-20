@@ -47,7 +47,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [x] T2 `ContextToolSource`.
 - [x] T3 `GuardedToolCallback` and `ChatModelChoiceModel`.
 - [x] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`.
-- [ ] T5 `ToolChoiceTester`, `ToolChoiceAssert`, test listener.
+- [x] T5 `ToolChoiceTester`, `ToolChoiceAssert`, test listener.
 - [ ] T6 Replay and record.
 
 ### Checkpoint B

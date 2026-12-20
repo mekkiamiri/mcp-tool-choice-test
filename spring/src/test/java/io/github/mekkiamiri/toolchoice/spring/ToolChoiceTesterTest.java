@@ -117,8 +117,8 @@ class ToolChoiceTesterTest {
 
     @Test
     void the_request_reads_as_its_prompt() {
-        assertThat(tester("record", new ScriptedChoiceModel("m", REFUND)).prompt("I am sick."))
-                .hasToString("prompt \"I am sick.\"");
+        assertThat(tester("record", new ScriptedChoiceModel("m", REFUND)).prompt("I am sick.").toString())
+                .isEqualTo("prompt \"I am sick.\"");
     }
 
     @Test
