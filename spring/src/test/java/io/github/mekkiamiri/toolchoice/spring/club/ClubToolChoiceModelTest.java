@@ -20,8 +20,8 @@ import io.github.mekkiamiri.toolchoice.spring.ToolChoiceTester;
 @Import(ClubChatModel.class)
 class ClubToolChoiceModelTest {
 
-    static final double INPUT_USD_PER_MILLION = 1.0;
-    static final double OUTPUT_USD_PER_MILLION = 5.0;
+    static final double INPUT_USD_PER_MILLION = 0.10;
+    static final double OUTPUT_USD_PER_MILLION = 0.50;
 
     @Autowired
     ToolChoiceTester toolChoice;

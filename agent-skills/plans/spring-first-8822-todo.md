@@ -39,12 +39,12 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: replay never calls the model; equal fingerprints replay; any change fails naming it and writes `<Class>.<method>.received.json`; `record` calls the model n times, writes `<Class>.<method>.approved.json`, still writes when the threshold fails; under CI received still written, approved never.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ApprovedChoicesFiles.java`, `ToolChoiceTester.java`, tests
-- [ ] Checkpoint B: `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 %
+- [x] Checkpoint B: `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 % (core 99.6 %, spring 99.3 %; replay without model proven by the club slice in T8)
 - [x] T7 `@McpToolChoiceTest`
   - Acceptance: slice loads `@McpTool` components, `@Tool` components, `ToolCallback(Provider)` beans and classes in `tools`; excludes other `@Component`s and web auto-configuration (no `ServletWebServerFactory`); `properties` attribute works; replay works with no `ChatModel`, `record` without one fails with the how-to message.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `McpToolChoiceTest.java`, `McpToolChoiceTypeExcludeFilter.java`, `McpToolChoiceTestContextBootstrapper.java`, imports file, test
-- [ ] T8 Club example migrated
+- [x] T8 Club example migrated
   - Acceptance: `ClubToolChoiceTest` is an `@McpToolChoiceTest` with no port or URL, replays the converted approved file with no model; a changed `refund_ticket` description fails naming only that tool and writes the received file; `@Tag("model")` test records with the real model (manual).
   - Verify: `./mvnw verify -pl spring -am`; manual `./mvnw verify -pl spring -am -Dgroups=model -Dexcluded=none -Dtoolchoice.mode=record`
   - Files: `spring/src/test/.../club/*`, `ClubToolChoiceTest.java`, `StaleApprovalTest.java`, `tool-choice/ClubToolChoiceTest.a_sick_supporter_is_refunded.approved.json`
