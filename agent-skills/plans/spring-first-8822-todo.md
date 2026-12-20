@@ -40,7 +40,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ApprovedChoicesFiles.java`, `ToolChoiceTester.java`, tests
 - [ ] Checkpoint B: `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 %
-- [ ] T7 `@McpToolChoiceTest`
+- [x] T7 `@McpToolChoiceTest`
   - Acceptance: slice loads `@McpTool` components, `@Tool` components, `ToolCallback(Provider)` beans and classes in `tools`; excludes other `@Component`s and web auto-configuration (no `ServletWebServerFactory`); `properties` attribute works; replay works with no `ChatModel`, `record` without one fails with the how-to message.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `McpToolChoiceTest.java`, `McpToolChoiceTypeExcludeFilter.java`, `McpToolChoiceTestContextBootstrapper.java`, imports file, test

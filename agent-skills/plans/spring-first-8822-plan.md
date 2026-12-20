@@ -54,7 +54,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [ ] `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 %; a `@SpringBootTest` with `@AutoConfigureToolChoice` replays without model.
 
 ### Phase C: slice, example, contract
-- [ ] T7 `@McpToolChoiceTest`.
+- [x] T7 `@McpToolChoiceTest`.
 - [ ] T8 Club example migrated (format 1 cassette converted once).
 - [ ] T9 Contract from the context.
 

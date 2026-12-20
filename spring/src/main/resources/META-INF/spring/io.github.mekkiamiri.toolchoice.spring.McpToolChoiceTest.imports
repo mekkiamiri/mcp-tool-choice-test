@@ -1,0 +1,6 @@
+org.springframework.ai.mcp.server.common.autoconfigure.McpServerJsonMapperAutoConfiguration
+org.springframework.ai.mcp.server.common.autoconfigure.McpServerAutoConfiguration
+org.springframework.ai.mcp.server.common.autoconfigure.McpServerModernAutoConfiguration
+org.springframework.ai.mcp.server.common.autoconfigure.ModernToolCallbackConverterAutoConfiguration
+org.springframework.ai.mcp.server.common.autoconfigure.annotations.McpServerAnnotationScannerAutoConfiguration
+org.springframework.ai.mcp.server.common.autoconfigure.annotations.ModernServerSpecificationFactoryAutoConfiguration
