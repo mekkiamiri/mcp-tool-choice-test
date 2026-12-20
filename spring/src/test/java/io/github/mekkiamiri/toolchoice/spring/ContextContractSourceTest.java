@@ -94,6 +94,33 @@ class ContextContractSourceTest {
     }
 
     @Test
+    void sync_and_async_tool_repositories_are_read_page_after_page() {
+        new ApplicationContextRunner()
+                .withBean(io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository.class,
+                        () -> new ContextToolSourceTest.PagedRepository(List.of(
+                                List.of(ContextToolSourceTest.tool("a")), List.of(ContextToolSourceTest.tool("b")))))
+                .withBean(io.modelcontextprotocol.modern.server.feature.McpAsyncToolRepository.class,
+                        () -> new ContextToolSourceTest.AsyncRepository(List.of(ContextToolSourceTest.tool("x"),
+                                ContextToolSourceTest.tool("y"))))
+                .run(context -> assertThat(new ContextContractSource(context).contract().catalog().names())
+                        .containsExactly("a", "b", "x", "y"));
+    }
+
+    @Test
+    void a_thousand_pages_are_read_and_one_more_is_refused() {
+        new ApplicationContextRunner()
+                .withBean(io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository.class,
+                        () -> ContextToolSourceTest.pages(1000))
+                .run(context -> assertThat(new ContextContractSource(context).contract().catalog().names()).hasSize(1000));
+        new ApplicationContextRunner()
+                .withBean(io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository.class,
+                        () -> ContextToolSourceTest.pages(1001))
+                .run(context -> org.assertj.core.api.Assertions.assertThatIllegalStateException()
+                        .isThrownBy(() -> new ContextContractSource(context).contract())
+                        .withMessage("a repository returned more than 1000 pages"));
+    }
+
+    @Test
     void resources_and_templates_are_read_page_after_page() {
         new ApplicationContextRunner().withBean(McpSyncResourceRepository.class, PagedResources::new)
                 .run(context -> {

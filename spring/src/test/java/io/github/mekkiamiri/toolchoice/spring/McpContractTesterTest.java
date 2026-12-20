@@ -103,6 +103,15 @@ class McpContractTesterTest {
     }
 
     @Test
+    void matches_approved_returns_the_assertion_in_both_states() throws Exception {
+        McpContractTesterAssert recorded = tester("record", APPROVED).assertThat();
+        assertThat(recorded.matchesApproved("mcp-contract")).isSameAs(recorded);
+
+        McpContractTesterAssert replayed = tester("replay", APPROVED).assertThat();
+        assertThat(replayed.matchesApproved("mcp-contract")).isSameAs(replayed);
+    }
+
+    @Test
     void the_contract_is_read_from_the_source() {
         assertThat(tester("replay", APPROVED).contract()).isEqualTo(APPROVED);
     }

@@ -131,6 +131,12 @@ class ToolChoiceAutoConfigurationTest {
     }
 
     @Test
+    void the_contract_tester_reads_the_context() {
+        runner.run(context -> assertThat(context.getBean(McpContractTester.class).contract())
+                .isEqualTo(io.github.mekkiamiri.toolchoice.contract.McpContract.parse("{}")));
+    }
+
+    @Test
     void the_annotation_imports_the_auto_configuration_listed_in_its_imports_file() throws Exception {
         List<String> imports = new String(getClass().getClassLoader()
                 .getResourceAsStream("META-INF/spring/" + AutoConfigureToolChoice.class.getName() + ".imports")
