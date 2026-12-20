@@ -103,7 +103,7 @@ What the slice loads, as `@WebMvcTest` does for controllers:
 
 `tools = RefundTools.class` limits the components as `controllers` does; `properties`, `useDefaultFilters`, `includeFilters` and `excludeFilters` work as on any Boot slice. `@AutoConfigureToolChoice` adds the same beans to any `@SpringBootTest`.
 
-The `ChatModel` comes from your test, and only `record` needs it: `@Import` a configuration that declares it, or add a `@TestConfiguration`. A `ChoiceModel` bean, if you declare one, wins over the `ChatModel`. A recorded result can be asserted once: `ToolChoiceResult result = toolChoice.prompt(..).result(); assertThat(result)...`.
+The `ChatModel` comes from your test, and only `record` needs it. Spring still creates the bean in `replay`, so a model whose builder refuses to start without a key needs a placeholder key when the environment has none (see [`ClubChatModel`](spring/src/test/java/io/github/mekkiamiri/toolchoice/spring/club/ClubChatModel.java)): `@Import` a configuration that declares it, or add a `@TestConfiguration`. A `ChoiceModel` bean, if you declare one, wins over the `ChatModel`. A recorded result can be asserted once: `ToolChoiceResult result = toolChoice.prompt(..).result(); assertThat(result)...`.
 
 ## How it works
 
@@ -146,7 +146,7 @@ choices : refund_ticket ×3, no tool ×1, ticket_info ×1
   3. no tool: "Please read the FAQ."
   4. refund_ticket(ticket=B-2026-0042)
   5. ticket_info(ticket=B-2026-0042)
-mode replay, model claude-haiku-5-5, catalog 026ff31c5ed8, tokens 5120 in / 41 out, approved file tool-choice/ClubTest.sick.approved.json
+mode record, model claude-haiku-5-5, catalog 026ff31c5ed8, tokens 5120 in / 41 out, approved file tool-choice/ClubTest.sick.approved.json
 ```
 
 ### Properties
@@ -281,6 +281,7 @@ Read in their code, not only in their READMEs. Each of these does something bett
 
 - Not an evaluation framework: no LLM judge, no answer-quality score, no datasets of conversations.
 - Not a multi-turn or trajectory test: it checks the **first** tool chosen for **one** prompt.
+- Not made for `@ParameterizedTest` or `@RepeatedTest`: one approved file holds one test method, so each invocation rewrites the file in `record` and the next one fails in `replay` with `prompt changed`. Write one method per prompt.
 - Not a tool tester: tools are never executed. Test their behavior with ordinary tests.
 - Not a remote-server tester: the tools come from your application context, not from a URL.
 - Not a proof of reliability: 5 trials is an alarm. Use more trials and read the Wilson interval before claiming a rate.
