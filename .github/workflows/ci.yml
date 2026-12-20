@@ -64,6 +64,7 @@ jobs:
           distribution: graalvm-community
           cache: maven
       - name: tests tagged model, record into target/model-run, approved files untouched
+        shell: bash
         run: >
           ./mvnw -B verify -pl spring -am -Dtoolchoice.ci=false
           -Dexcluded=none -Dgroups=model -Dsurefire.failIfNoSpecifiedTests=false
