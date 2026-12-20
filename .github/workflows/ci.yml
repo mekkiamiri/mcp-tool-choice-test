@@ -43,7 +43,8 @@ jobs:
           path: |
             **/target/surefire-reports/
             **/target/pit-reports/
-            **/*.received.json
+            spring/target/**/*.received.json
+            spring/src/test/resources/tool-choice/*.received.json
           retention-days: 7
 
   model:
@@ -62,9 +63,9 @@ jobs:
           java-version: '25'
           distribution: graalvm-community
           cache: maven
-      - name: tests tagged model, LIVE mode, nothing written
+      - name: tests tagged model, record into target/model-run, approved files untouched
         run: >
-          ./mvnw -B verify -pl spring-ai -am
+          ./mvnw -B verify -pl spring -am -Dtoolchoice.ci=false
           -Dexcluded=none -Dgroups=model -Dsurefire.failIfNoSpecifiedTests=false
           | tee model.log
       - name: token usage
