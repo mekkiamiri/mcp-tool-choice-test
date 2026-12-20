@@ -27,7 +27,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `ToolDefinition` built from `McpSchema.Tool` (name, description, input schema JSON); `call` records and throws `tool 'x' was executed`; first tool call read, arguments parsed, no-tool answer kept as text; `toolchoice.model` applied to the options; usage reported; a test that forces execution fails as specified.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `GuardedToolCallback.java`, `ChatModelChoiceModel.java`, tests
-- [ ] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`
+- [x] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`
   - Acceptance: `ToolChoiceProperties` binds `mode`, `model`, `system`, `trials`, `dir`, `ci` (default from `CI` / `GITHUB_ACTIONS`); unknown mode fails at binding; `record` + `ci` fails at startup with `record is refused under CI`; `ChatModelChoiceModel` only when a `ChatModel` bean exists; imports file registered.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ToolChoiceProperties.java`, `ToolChoiceAutoConfiguration.java`, `AutoConfigureToolChoice.java`, `META-INF/spring/...AutoConfigureToolChoice.imports`, test
