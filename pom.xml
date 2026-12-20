@@ -32,6 +32,7 @@
     <module>junit5</module>
     <module>contract</module>
     <module>spring-ai</module>
+    <module>spring</module>
   </modules>
 
   <properties>
@@ -78,6 +79,11 @@
       <dependency>
         <groupId>io.github.mekkiamiri</groupId>
         <artifactId>mcp-tool-choice-test-contract</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.mekkiamiri</groupId>
+        <artifactId>mcp-tool-choice-test-spring</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>
