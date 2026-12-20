@@ -35,7 +35,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `prompt(..).system(..).trials(n)` is an `AssertProvider`; `calls`, `callsOneOf`, `callsNoTool`, `withArgument`, `atLeast(k)` with V1 message content (k/n, Wilson, distribution, numbered choices, mode, model, catalog, tokens, file); `ToolChoiceTestExecutionListener` gives class and method, entries numbered per method.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ToolChoiceTester.java`, `ToolChoiceRequest.java`, `ToolChoiceAssert.java`, `ToolChoiceTestExecutionListener.java`, `META-INF/spring.factories`
-- [ ] T6 Replay and record
+- [x] T6 Replay and record
   - Acceptance: replay never calls the model; equal fingerprints replay; any change fails naming it and writes `<Class>.<method>.received.json`; `record` calls the model n times, writes `<Class>.<method>.approved.json`, still writes when the threshold fails; under CI received still written, approved never.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ApprovedChoicesFiles.java`, `ToolChoiceTester.java`, tests

@@ -48,7 +48,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [x] T3 `GuardedToolCallback` and `ChatModelChoiceModel`.
 - [x] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`.
 - [x] T5 `ToolChoiceTester`, `ToolChoiceAssert`, test listener.
-- [ ] T6 Replay and record.
+- [x] T6 Replay and record.
 
 ### Checkpoint B
 - [ ] `./mvnw verify -Ppit -pl core,spring -am` ≥ 80 %; a `@SpringBootTest` with `@AutoConfigureToolChoice` replays without model.
