@@ -2,20 +2,20 @@
 
 Each production task: a red `test:` commit, then a green `feat:` commit. Before `./mvnw`: `memory_pressure -Q` ≥ 30 % free, no `k6` running. JVM only on the workstation. No comments in code.
 
-- [ ] T0a Spike: MODERN tool repository without web transport
+- [x] T0a Spike: MODERN tool repository without web transport
   - Acceptance: an `ApplicationContextRunner` with only the MCP server common auto-configurations (`McpServerAutoConfiguration`, `McpServerModernAutoConfiguration`, `ModernToolCallbackConverterAutoConfiguration`, `McpServerAnnotationScannerAutoConfiguration`, `ModernServerSpecificationFactoryAutoConfiguration`) and `spring.ai.mcp.server.protocol=MODERN` exposes an `McpSyncToolRepository` that lists one `@McpTool`, one `ToolCallback` bean and one `List<McpSyncTool>` bean; no stdio transport started; `list(null, null)` works. Result written in the ADR table.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `pom.xml`, `spring/pom.xml`, `spring/src/test/.../ModernRepositorySpikeTest.java`, ADR
-- [ ] T0b Spike: model-level execution
+- [x] T0b Spike: model-level execution
   - Acceptance: from the `AnthropicChatModel` 2.1.1 sources, the ADR says whether `ChatModel.call` alone executes tools; a test with a scripted `ChatModel` that answers a tool call proves that, through `ChatClient` with `ToolCallingAdvisor` (eligibility `false`), no `ToolCallback.call` is reached.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `spring/src/test/.../ExecutionDisabledSpikeTest.java`, ADR
-- [ ] T0c Spike: JSONAssert messages
+- [x] T0c Spike: JSONAssert messages (result: rejected, `McpContractDiff` kept, see ADR)
   - Acceptance: comparing the committed `mcp-contract.json` with a copy whose `refund_ticket` description, one prompt argument, one resource `mimeType` and one template changed gives messages naming `tools[name=refund_ticket]`, the prompt, `resources[uri=…]`, `resourceTemplates[uriTemplate=…]`; output identical on two runs. Decision written in the ADR.
   - Verify: `./mvnw verify -pl contract -am`
   - Files: `contract/pom.xml` (test scope), `contract/src/test/.../JsonAssertSpikeTest.java`, ADR
-- [ ] Checkpoint A: `./mvnw verify`; ADR updated; stop and tell the author if a spike breaks the spec
-- [ ] T1 Core SPIs and approved file
+- [x] Checkpoint A: `./mvnw verify`; ADR updated; stop and tell the author if a spike breaks the spec
+- [x] T1 Core SPIs and approved file
   - Acceptance: `ToolSource`, `ChoiceModel` interfaces; `ApprovedChoices` format 2 read/write (model, system fingerprint, tools map, catalog fingerprint, entries `1..n` with prompt, choices, usage); `ApprovedChoices.changesFor(entry, catalog, system, model, prompt)` returns named changes (`tool 'x': description or input schema changed`, added, removed, system, model `a -> b`, prompt, no entry); same bytes for same content.
   - Verify: `./mvnw verify -pl core`
   - Files: `ToolSource.java`, `ChoiceModel.java`, `ApprovedChoices.java`, `ApprovedChoicesTest.java`

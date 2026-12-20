@@ -35,13 +35,13 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 ## Task List
 
 ### Phase A: unknowns and core
-- [ ] T0a Spike: MODERN tool repository in a context with no web transport.
-- [ ] T0b Spike: does `ChatModel.call` execute tools without `ToolCallingAdvisor`?
-- [ ] T0c Spike: JSONAssert messages on the club contract.
-- [ ] T1 Core SPIs and approved file format 2.
+- [x] T0a Spike: MODERN tool repository in a context with no web transport.
+- [x] T0b Spike: does `ChatModel.call` execute tools without `ToolCallingAdvisor`?
+- [x] T0c Spike: JSONAssert messages on the club contract.
+- [x] T1 Core SPIs and approved file format 2.
 
 ### Checkpoint A
-- [ ] `./mvnw verify` green; ADR "Verified API" table updated with T0 results; author told if a spike contradicts the spec.
+- [x] `./mvnw verify` green; ADR "Verified API" table updated with T0 results; author told if a spike contradicts the spec.
 
 ### Phase B: Spring path
 - [ ] T2 `ContextToolSource`.
