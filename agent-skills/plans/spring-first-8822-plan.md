@@ -59,7 +59,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [x] T9 Contract from the context.
 
 ### Checkpoint C
-- [ ] Spec success criteria 2–7 pass; one real-model `record` run reported with its cost (manual, `@Tag("model")`).
+- [x] Spec success criteria 2–7 pass; one real-model `record` run reported with its cost (manual, `@Tag("model")`).
 
 ### Phase D: removal and docs
 - [ ] T10 Remove `mcp`, `junit5`, `spring-ai`, modes, `ChoiceEngine*`.

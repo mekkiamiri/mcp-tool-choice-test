@@ -52,7 +52,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `ContextContractSource` lists tools, prompts, resources, templates from the repositories (absent section when no bean); canonical JSON byte-identical to today's `mcp-contract.json`; `McpContractTester.matchesApproved` with the two states and CI refusal; diff by JSONAssert or `McpContractDiff` per T0c.
   - Verify: `./mvnw verify -pl contract,spring -am`
   - Files: `ContextContractSource.java`, `McpContractTester.java`, `McpContractTesterAssert.java`, `ClubContractTest.java`, `mcp-contract.approved.json`
-- [ ] Checkpoint C: spec success criteria 2–7; one real-model run reported with cost
+- [x] Checkpoint C: spec success criteria 2–7; one real-model run reported with cost (2026-12-20, claude-haiku-5-5, 7 calls, 4747 in / 770 out tokens, about 0.0009 USD at list price)
 - [ ] T10 Removal
   - Acceptance: modules `mcp`, `junit5`, `spring-ai` and classes `CassetteMode`, `EffectiveMode`, `ModeSources`, `Cassette*`, `ChoiceEngine`, `ChoiceEngineProvider`, `ApprovalSettings` removed; spec criterion 1 grep empty; `./mvnw verify -Ppit` ≥ 80 % per module.
   - Verify: `./mvnw verify -Ppit`
