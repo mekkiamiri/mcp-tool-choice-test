@@ -50,6 +50,11 @@ class ToolChoicePropertiesTest {
     }
 
     @Test
+    void replay_is_allowed_under_ci() {
+        assertThat(new ToolChoiceProperties("replay", null, null, null, null, true).ci()).isTrue();
+    }
+
+    @Test
     void ci_defaults_to_the_ci_variables() {
         assertThat(ToolChoiceProperties.ci(Map.of())).isFalse();
         assertThat(ToolChoiceProperties.ci(Map.of("CI", "true"))).isTrue();

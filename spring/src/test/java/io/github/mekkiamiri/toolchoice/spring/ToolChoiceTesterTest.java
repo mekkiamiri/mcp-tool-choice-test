@@ -123,6 +123,14 @@ class ToolChoiceTesterTest {
     }
 
     @Test
+    void one_trial_is_enough() {
+        ToolChoiceTester tester = tester("record", new ScriptedChoiceModel("m", REFUND));
+        tester.start(ToolChoiceTesterTest.class, "one");
+
+        assertThat(tester.prompt("a").trials(1).result().choices()).hasSize(1);
+    }
+
+    @Test
     void trials_below_one_are_refused() {
         assertThatThrownBy(() -> tester("record", new ScriptedChoiceModel("m", REFUND)).prompt("a").trials(0))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("trials must be at least 1, got 0");

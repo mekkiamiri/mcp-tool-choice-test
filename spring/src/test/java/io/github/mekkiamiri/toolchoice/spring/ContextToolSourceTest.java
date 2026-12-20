@@ -203,6 +203,30 @@ class ContextToolSourceTest {
                         .withCauseInstanceOf(NullPointerException.class));
     }
 
+    static McpSyncToolRepository pages(int count) {
+        return new McpSyncToolRepository() {
+            @Override
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                int page = cursor == null ? 1 : Integer.parseInt(cursor);
+                return new ToolsPage(List.of(tool("t" + page)), page < count ? String.valueOf(page + 1) : null, null, null);
+            }
+
+            @Override
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return null;
+            }
+        };
+    }
+
+    @Test
+    void a_thousand_pages_are_read_and_one_more_is_refused() {
+        new ApplicationContextRunner().withBean("thousand", McpSyncToolRepository.class, () -> pages(1000))
+                .run(context -> assertThat(new ContextToolSource(context).catalog().names()).hasSize(1000));
+        new ApplicationContextRunner().withBean("more", McpSyncToolRepository.class, () -> pages(1001))
+                .run(context -> assertThatIllegalStateException().isThrownBy(() -> new ContextToolSource(context).catalog())
+                        .withMessage("repository bean 'more' returned more than 1000 pages of tools"));
+    }
+
     @Test
     void a_repository_that_never_ends_its_pages_is_stopped() {
         McpSyncToolRepository endless = new McpSyncToolRepository() {
