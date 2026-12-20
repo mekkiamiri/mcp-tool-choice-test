@@ -53,12 +53,12 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Verify: `./mvnw verify -pl contract,spring -am`
   - Files: `ContextContractSource.java`, `McpContractTester.java`, `McpContractTesterAssert.java`, `ClubContractTest.java`, `mcp-contract.approved.json`
 - [x] Checkpoint C: spec success criteria 2–7; one real-model run reported with cost (2026-12-20, claude-haiku-5-5, 7 calls, 4747 in / 770 out tokens, about 0.0009 USD at list price)
-- [ ] T10 Removal
+- [x] T10 Removal (code removed in `d994328`; criterion 1 grep empty; PIT core 176/177 = 99.4 %, the survivor is the never-called merge function of `Verdict.distribution`, an equivalent mutant; contract 87/87; spring 193/193)
   - Acceptance: modules `mcp`, `junit5`, `spring-ai` and classes `CassetteMode`, `EffectiveMode`, `ModeSources`, `Cassette*`, `ChoiceEngine`, `ChoiceEngineProvider`, `ApprovalSettings` removed; spec criterion 1 grep empty; `./mvnw verify -Ppit` ≥ 80 % per module.
   - Verify: `./mvnw verify -Ppit`
   - Files: `pom.xml`, deleted directories
-- [ ] T11 Docs and CI
+- [x] T11 Docs and CI (README messages captured from the real tests, `SPEC.md` folded, delta `implemented`, CI uploads received files from `spring/target` and `tool-choice`, model job on `spring`; real-model run 2026-12-20: 7 calls, 4747 in / 858 out tokens, about 0.0009 USD)
   - Acceptance: README rewritten around `@McpToolChoiceTest` and `ToolChoiceTester` (real failure messages), `SPEC.md` folded and delta marked `implemented`, CI uploads `*.received.json` from the new path, `git grep -n -I -i -E -f ~/.config/git/motifs-interdits -- .` empty.
   - Verify: `./mvnw verify`; read the README example against `ClubToolChoiceTest`
   - Files: `README.md`, `agent-skills/SPEC.md`, `agent-skills/SPEC-spring-first-8822.md`, `.github/workflows/ci.yml`
-- [ ] Checkpoint D: author review
+- [ ] Checkpoint D: author review (everything else done, waiting for the author)

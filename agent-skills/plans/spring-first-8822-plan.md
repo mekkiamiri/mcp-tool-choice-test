@@ -62,11 +62,11 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [x] Spec success criteria 2–7 pass; one real-model `record` run reported with its cost (manual, `@Tag("model")`).
 
 ### Phase D: removal and docs
-- [ ] T10 Remove `mcp`, `junit5`, `spring-ai`, modes, `ChoiceEngine*`.
-- [ ] T11 README, `SPEC.md` folded, CI workflow, LEARNINGS.
+- [x] T10 Remove `mcp`, `junit5`, `spring-ai`, modes, `ChoiceEngine*`.
+- [x] T11 README, `SPEC.md` folded, CI workflow, LEARNINGS (no correction to record).
 
 ### Checkpoint D: complete
-- [ ] All spec success criteria, `./mvnw verify -Ppit` ≥ 80 % per module, `git grep` of forbidden patterns empty, author review.
+- [ ] All spec success criteria (met), `./mvnw verify -Ppit` ≥ 80 % per module (core 99.4 %, contract 100 %, spring 100 %), `git grep` of forbidden patterns empty (done), author review (waiting).
 
 ## Risks and Mitigations
 
