@@ -16,7 +16,7 @@ import io.github.mekkiamiri.toolchoice.spring.ToolChoiceTester;
 
 @Tag("model")
 @McpToolChoiceTest(properties = {"toolchoice.system=" + ClubMcpServer.SYSTEM, "toolchoice.mode=record",
-        "toolchoice.dir=target/model-run"})
+        "toolchoice.dir=target/model-run", "toolchoice.ci=false"})
 @Import(ClubChatModel.class)
 class ClubToolChoiceModelTest {
 
