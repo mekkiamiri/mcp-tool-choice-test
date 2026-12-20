@@ -48,7 +48,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `ClubToolChoiceTest` is an `@McpToolChoiceTest` with no port or URL, replays the converted approved file with no model; a changed `refund_ticket` description fails naming only that tool and writes the received file; `@Tag("model")` test records with the real model (manual).
   - Verify: `./mvnw verify -pl spring -am`; manual `./mvnw verify -pl spring -am -Dgroups=model -Dexcluded=none -Dtoolchoice.mode=record`
   - Files: `spring/src/test/.../club/*`, `ClubToolChoiceTest.java`, `StaleApprovalTest.java`, `tool-choice/ClubToolChoiceTest.a_sick_supporter_is_refunded.approved.json`
-- [ ] T9 Contract from the context
+- [x] T9 Contract from the context
   - Acceptance: `ContextContractSource` lists tools, prompts, resources, templates from the repositories (absent section when no bean); canonical JSON byte-identical to today's `mcp-contract.json`; `McpContractTester.matchesApproved` with the two states and CI refusal; diff by JSONAssert or `McpContractDiff` per T0c.
   - Verify: `./mvnw verify -pl contract,spring -am`
   - Files: `ContextContractSource.java`, `McpContractTester.java`, `McpContractTesterAssert.java`, `ClubContractTest.java`, `mcp-contract.approved.json`

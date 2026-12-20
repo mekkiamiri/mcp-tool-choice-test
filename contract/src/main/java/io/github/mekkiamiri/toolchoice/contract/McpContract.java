@@ -42,6 +42,30 @@ public final class McpContract {
         return canonical(json);
     }
 
+    public static McpContract of(Map<String, ? extends List<?>> sections) {
+        ObjectNode json = Json.MAPPER.createObjectNode();
+        sections.forEach((field, items) -> json.set(field, withoutNulls(Json.MAPPER.valueToTree(items))));
+        return parse(Json.MAPPER.writeValueAsString(json));
+    }
+
+    private static JsonNode withoutNulls(JsonNode node) {
+        if (node.isObject()) {
+            ObjectNode result = Json.MAPPER.createObjectNode();
+            for (Map.Entry<String, JsonNode> field : node.properties()) {
+                if (!field.getValue().isNull()) {
+                    result.set(field.getKey(), withoutNulls(field.getValue()));
+                }
+            }
+            return result;
+        }
+        if (node.isArray()) {
+            ArrayNode result = Json.MAPPER.createArrayNode();
+            node.forEach(element -> result.add(withoutNulls(element)));
+            return result;
+        }
+        return node;
+    }
+
     public static McpContract parse(String text) {
         JsonNode json;
         try {

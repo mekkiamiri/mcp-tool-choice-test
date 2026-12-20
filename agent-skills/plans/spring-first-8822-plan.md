@@ -56,7 +56,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 ### Phase C: slice, example, contract
 - [x] T7 `@McpToolChoiceTest`.
 - [x] T8 Club example migrated (format 1 cassette converted once).
-- [ ] T9 Contract from the context.
+- [x] T9 Contract from the context.
 
 ### Checkpoint C
 - [ ] Spec success criteria 2–7 pass; one real-model `record` run reported with its cost (manual, `@Tag("model")`).

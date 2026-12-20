@@ -95,8 +95,8 @@ class McpContractTesterTest {
 
     @Test
     void a_change_the_diff_cannot_name_is_still_a_change() throws Exception {
-        Files.writeString(approved(), "{\"tools\":[{\"name\":\"a\",\"title\":\"x\"},{\"name\":\"a\",\"title\":\"y\"}]}");
-        McpContract now = McpContract.parse("{\"tools\":[{\"name\":\"a\",\"title\":\"y\"},{\"name\":\"a\",\"title\":\"z\"}]}");
+        Files.writeString(approved(), "{\"prompts\":[{\"name\":\"a\",\"title\":\"y\"},{\"name\":\"a\",\"title\":\"y\"}]}");
+        McpContract now = McpContract.parse("{\"prompts\":[{\"name\":\"a\",\"title\":\"x\"},{\"name\":\"a\",\"title\":\"y\"}]}");
 
         assertThatThrownBy(() -> assertThat(tester("replay", now)).matchesApproved("mcp-contract"))
                 .hasMessageContaining("contract changed outside the compared elements (two elements share a name or URI)");

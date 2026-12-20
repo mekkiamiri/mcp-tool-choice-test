@@ -23,6 +23,12 @@ public class ToolChoiceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    McpContractTester mcpContractTester(ToolChoiceProperties properties, ListableBeanFactory beans) {
+        return new McpContractTester(properties, new ContextContractSource(beans)::contract);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     ToolChoiceTester toolChoiceTester(ToolChoiceProperties properties, ToolSource tools, ObjectProvider<ChoiceModel> models,
             ObjectProvider<ChatModel> chatModels) {
         return new ToolChoiceTester(properties, tools, () -> models.getIfAvailable(() -> {
