@@ -33,7 +33,7 @@ public final class ToolChoiceRequest implements AssertProvider<ToolChoiceAssert>
 
     @Override
     public ToolChoiceAssert assertThat() {
-        return new ToolChoiceAssert(result());
+        return result().assertThat();
     }
 
     @Override
