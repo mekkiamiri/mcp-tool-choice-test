@@ -19,7 +19,7 @@ Each production task: a red `test:` commit, then a green `feat:` commit. Before 
   - Acceptance: `ToolSource`, `ChoiceModel` interfaces; `ApprovedChoices` format 2 read/write (model, system fingerprint, tools map, catalog fingerprint, entries `1..n` with prompt, choices, usage); `ApprovedChoices.changesFor(entry, catalog, system, model, prompt)` returns named changes (`tool 'x': description or input schema changed`, added, removed, system, model `a -> b`, prompt, no entry); same bytes for same content.
   - Verify: `./mvnw verify -pl core`
   - Files: `ToolSource.java`, `ChoiceModel.java`, `ApprovedChoices.java`, `ApprovedChoicesTest.java`
-- [ ] T2 `ContextToolSource`
+- [x] T2 `ContextToolSource`
   - Acceptance: reads sync and async repositories with pagination; falls back to `ToolCallback` / `ToolCallbackProvider` beans through `McpModernToolUtils.toSyncTool`; duplicate name and empty catalog fail with readable messages; the club tools give the catalog fingerprint stored in today's club cassette.
   - Verify: `./mvnw verify -pl spring -am`
   - Files: `ContextToolSource.java`, `ContextToolSourceTest.java`

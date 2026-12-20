@@ -44,7 +44,7 @@ T8 + T9 ── T10 remove mcp, junit5, spring-ai, modes ── T11 docs and CI
 - [x] `./mvnw verify` green; ADR "Verified API" table updated with T0 results; author told if a spike contradicts the spec.
 
 ### Phase B: Spring path
-- [ ] T2 `ContextToolSource`.
+- [x] T2 `ContextToolSource`.
 - [ ] T3 `GuardedToolCallback` and `ChatModelChoiceModel`.
 - [ ] T4 Properties, auto-configuration, `@AutoConfigureToolChoice`.
 - [ ] T5 `ToolChoiceTester`, `ToolChoiceAssert`, test listener.
