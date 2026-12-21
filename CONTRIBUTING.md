@@ -4,7 +4,7 @@ Thanks for your interest. The project is small on purpose: one question (does th
 
 ## Before you start
 
-- Open an issue first for anything bigger than a bug fix, so we agree on the scope. The current boundary is in [`agent-skills/SPEC.md`](agent-skills/SPEC.md); its "Out of Scope" list is the backlog.
+- Open an issue first for anything bigger than a bug fix, so we agree on the scope. The current boundary and the backlog are in the "Next" and "What it is not" sections of the README.
 - Java 25 and the Maven wrapper (`./mvnw`) are all you need. The devcontainer gives you both.
 
 ## Workflow
