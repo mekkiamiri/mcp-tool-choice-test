@@ -2,6 +2,10 @@
 
 **Know when a tool description change makes the model pick another tool, before your users do.**
 
+![One sentence of the refund_ticket description changes: the replay fails and names the tool, with no model and no key](docs/media/replay-red.gif)
+
+[Product slides](docs/pitch/index.html) (served at `mekkiamiri.github.io/mcp-tool-choice-test/docs/pitch/` once GitHub Pages is enabled on `main`) · [78-second demo video](docs/media/demo.mp4) · [record with the real model: 5 refunds, then 0 out of 5](docs/media/record.gif)
+
 ## What it is
 
 `mcp-tool-choice-test` is a Spring Test slice for MCP servers: as `@WebMvcTest` gives you `MockMvcTester` to check which controller answers a request, `@McpToolChoiceTest` gives you `ToolChoiceTester` to check which `@McpTool` a real model picks for a prompt. The tool is never executed.
