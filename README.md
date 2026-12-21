@@ -267,7 +267,7 @@ sequenceDiagram
 
 ## Next: Quarkus, then a shared core
 
-Phases 2 and 3 are not built; the seams they need are. `ToolSource` (`Catalog catalog()`) and `ChoiceModel` (`choose(catalog, system, user)`, `modelId()`) live in `core`, which depends on Jackson only, and so do `ApprovedChoices`, `Verdict` and the fingerprints; the contract module depends on core only. A Quarkus adapter would be one more module: a `ToolSource` over the tools Quarkus MCP Server registers, a `ChoiceModel` over a LangChain4j chat model with tools sent but never executed, and a tester bean for `@QuarkusTest` with a JUnit callback that gives the test name. The Quarkus APIs are not verified yet: the change is to be checked before it is specified.
+Phases 2 and 3 are not built; the seams they need are. `ToolSource` (`Catalog catalog()`) and `ChoiceModel` (`choose(catalog, system, user)`, `modelId()`) live in `core`, which depends on Jackson only, and so do `ApprovedChoices`, `Verdict` and the fingerprints; the contract module depends on core only. A Quarkus adapter would be one more module: a `ToolSource` over the tools Quarkus MCP Server registers, a `ChoiceModel` over a LangChain4j chat model with tools sent but never executed, and a tester bean for `@QuarkusTest` with a JUnit callback that gives the test name. The Quarkus APIs are not verified yet: the change is to be checked before it is specified ([`agent-skills/SPEC-spring-first-8822.md`](agent-skills/SPEC-spring-first-8822.md), "Out of Scope").
 
 ## How it compares
 
