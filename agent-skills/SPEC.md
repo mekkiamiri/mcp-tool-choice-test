@@ -1,6 +1,6 @@
 # Spec: mcp-tool-choice-test, phase 1 "Spring first"
 
-Status: implemented (2026-12-20), **to be reviewed by the author** (Checkpoint D of [`plans/spring-first-8822-todo.md`](plans/spring-first-8822-todo.md)).
+Status: implemented (2026-12-20).
 History: this file folds the V1 spec (JUnit 5 extension, HTTP reader, cassette modes, shipped 19/12/2026, kept in git history), the contract delta [`SPEC-contract.md`](SPEC-contract.md) and the delta [`SPEC-spring-first-8822.md`](SPEC-spring-first-8822.md), which replaced the V1 design. Decisions: [`decisions/ADR-spring-first-8822-sdk-et-spring-test.md`](decisions/ADR-spring-first-8822-sdk-et-spring-test.md).
 
 ## Objective

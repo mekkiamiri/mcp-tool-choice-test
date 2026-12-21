@@ -1,6 +1,6 @@
 # ADR spring-first-8822: catalog from the Spring context, Spring Test API, approval testing
 
-Status: proposed, to be validated by the author with [`SPEC-spring-first-8822.md`](../SPEC-spring-first-8822.md).
+Status: accepted (2026-12-20), implemented with [`SPEC-spring-first-8822.md`](../SPEC-spring-first-8822.md).
 Date: 2026-12-19.
 
 ## Context

@@ -2,7 +2,7 @@
 
 Source spec: `agent-skills/SPEC-spring-first-8822.md` (delta of `SPEC.md` and `SPEC-contract.md`). Decisions: `agent-skills/decisions/ADR-spring-first-8822-sdk-et-spring-test.md`.
 Task list: `agent-skills/plans/spring-first-8822-todo.md`.
-Status: proposed, **no build before the author validates the spec, the ADR and this plan.**
+Status: done (2026-12-20).
 
 ## Overview
 
