@@ -1,0 +1,37 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: verify, sign and upload to Maven Central, publication stays manual
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+      - name: tag matches the project version
+        run: |
+          version=$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' pom.xml)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME, pom $version"; exit 1; }
+      - name: verify with mutation tests, threshold 80
+        run: ./mvnw -B verify -Ppit
+      - name: sign and upload
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: ./mvnw -B -s .github/maven-settings.xml deploy -Prelease -DskipTests
