@@ -4,13 +4,24 @@
 
 ![One sentence of the refund_ticket description changes: the replay fails and names the tool, with no model and no key](docs/media/replay-red.gif)
 
-[Product slides](docs/pitch/index.html) (served at `mekkiamiri.github.io/mcp-tool-choice-test/docs/pitch/` once GitHub Pages is enabled on `main`) · [78-second demo video](docs/media/demo.mp4) · [record with the real model: 5 refunds, then 0 out of 5](docs/media/record.gif)
+[Product slides](docs/pitch/index.html) ([online](https://mekkiamiri.github.io/mcp-tool-choice-test/docs/pitch/)) · [78-second demo video](docs/media/demo.mp4) · [record with the real model: 5 refunds, then 0 out of 5](docs/media/record.gif)
 
 ## What it is
 
 `mcp-tool-choice-test` is a Spring Test slice for MCP servers: as `@WebMvcTest` gives you `MockMvcTester` to check which controller answers a request, `@McpToolChoiceTest` gives you `ToolChoiceTester` to check which `@McpTool` a real model picks for a prompt. The tool is never executed.
 
-Status: phase 1 "Spring first", `0.1.0-SNAPSHOT`, not published to Maven Central yet. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
+Status: phase 1 "Spring first", `0.1.0`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
+
+## Install
+
+```xml
+<dependency>
+  <groupId>io.github.mekkiamiri</groupId>
+  <artifactId>mcp-tool-choice-test-spring</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+```
 
 ## Goal
 
