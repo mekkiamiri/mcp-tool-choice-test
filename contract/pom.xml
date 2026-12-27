@@ -6,11 +6,11 @@
   <parent>
     <groupId>io.github.mekkiamiri</groupId>
     <artifactId>mcp-tool-choice-test-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
   </parent>
   <artifactId>mcp-tool-choice-test-contract</artifactId>
   <name>mcp-tool-choice-test-contract</name>
-  <description>Canonical MCP contract: the tools, prompts and resources an MCP server lists, as one JSON file, with an element diff and a Markdown page.</description>
+  <description>Compares two versions of what an MCP server publishes (tools, prompts, resources) and lists what changed. Works in any Java project, without Spring.</description>
 
   <dependencies>
     <dependency>

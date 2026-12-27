@@ -6,11 +6,11 @@
   <parent>
     <groupId>io.github.mekkiamiri</groupId>
     <artifactId>mcp-tool-choice-test-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
   </parent>
   <artifactId>mcp-tool-choice-test-spring</artifactId>
   <name>mcp-tool-choice-test-spring</name>
-  <description>Spring Test support for MCP tool choice: ToolChoiceTester, @AutoConfigureToolChoice and the @McpToolChoiceTest slice.</description>
+  <description>JUnit tests for Spring AI MCP servers: checks which tool a real model picks for a prompt, and fails when a tool description or schema changes. The module to add to a Spring AI project.</description>
 
   <dependencies>
     <dependency>
