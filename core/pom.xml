@@ -6,11 +6,11 @@
   <parent>
     <groupId>io.github.mekkiamiri</groupId>
     <artifactId>mcp-tool-choice-test-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
   </parent>
   <artifactId>mcp-tool-choice-test-core</artifactId>
   <name>mcp-tool-choice-test-core</name>
-  <description>Framework-free core: catalog fingerprints, expectations, verdicts, approved choices and the ToolSource and ChoiceModel SPIs.</description>
+  <description>Building block for adapter authors, without Spring: counts which tool a model picks over several trials and compares it with the approved choices. For a Spring AI project, use mcp-tool-choice-test-spring instead.</description>
 
   <dependencies>
     <dependency>
