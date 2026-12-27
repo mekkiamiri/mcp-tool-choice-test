@@ -12,7 +12,19 @@
 
 Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
 
-## Install
+## Install with Maven
+
+The modules are on Maven Central: no extra repository to declare. Add **one** dependency to your `pom.xml`, the one for your project:
+
+| Your project | Module |
+|---|---|
+| Spring AI | [`mcp-tool-choice-test-spring`](#spring-ai-project) |
+| Java without Spring | [`mcp-tool-choice-test-contract`](#java-project-without-spring) |
+| An adapter for another framework | [`mcp-tool-choice-test-core`](#adapter-for-another-framework) |
+
+### Spring AI project
+
+Tool-choice tests and the approved MCP contract. It brings the two other modules with it.
 
 ```xml
 <dependency>
@@ -23,20 +35,43 @@ Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract
 </dependency>
 ```
 
-### Which module do I need?
+Then write a test as in the [example](#example), record the choices once with a real model, and replay them for free:
 
-| Your project | Module | What it gives you |
-|---|---|---|
-| Spring AI | `mcp-tool-choice-test-spring` | Tool-choice tests and the approved MCP contract. This is the only dependency to add. |
-| Java without Spring | `mcp-tool-choice-test-contract` | Compares two versions of an MCP contract. You provide the JSON. |
-| An adapter for another framework | `mcp-tool-choice-test-core` | The counting, thresholds and approved choices. You implement `ToolSource` and `ChoiceModel`. |
+```
+./mvnw test -Dtoolchoice.mode=record   # calls the model, writes the approved files: review and commit them
+./mvnw test                            # replays them, without a model, a key or a network
+```
 
-Without Spring, with `mcp-tool-choice-test-contract`:
+### Java project without Spring
+
+Compares two versions of an MCP contract. You provide the JSON.
+
+```xml
+<dependency>
+  <groupId>io.github.mekkiamiri</groupId>
+  <artifactId>mcp-tool-choice-test-contract</artifactId>
+  <version>0.1.1</version>
+  <scope>test</scope>
+</dependency>
+```
 
 ```java
 McpContract approved = McpContract.parse(approvedJson);
 McpContract current = McpContract.parse(currentJson);
 assertThat(current.differencesFrom(approved)).isEmpty();
+```
+
+### Adapter for another framework
+
+The counting, the thresholds and the approved choices. You implement `ToolSource` (where the tools come from) and `ChoiceModel` (how the model is called).
+
+```xml
+<dependency>
+  <groupId>io.github.mekkiamiri</groupId>
+  <artifactId>mcp-tool-choice-test-core</artifactId>
+  <version>0.1.1</version>
+  <scope>test</scope>
+</dependency>
 ```
 
 ## Goal
