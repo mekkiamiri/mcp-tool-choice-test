@@ -10,7 +10,7 @@
 
 `mcp-tool-choice-test` is a Spring Test slice for MCP servers: as `@WebMvcTest` gives you `MockMvcTester` to check which controller answers a request, `@McpToolChoiceTest` gives you `ToolChoiceTester` to check which `@McpTool` a real model picks for a prompt. The tool is never executed.
 
-Status: phase 1 "Spring first", `0.1.0`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
+Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
 
 ## Install
 
@@ -18,9 +18,25 @@ Status: phase 1 "Spring first", `0.1.0`, for Spring AI. The `core` and `contract
 <dependency>
   <groupId>io.github.mekkiamiri</groupId>
   <artifactId>mcp-tool-choice-test-spring</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
   <scope>test</scope>
 </dependency>
+```
+
+### Which module do I need?
+
+| Your project | Module | What it gives you |
+|---|---|---|
+| Spring AI | `mcp-tool-choice-test-spring` | Tool-choice tests and the approved MCP contract. This is the only dependency to add. |
+| Java without Spring | `mcp-tool-choice-test-contract` | Compares two versions of an MCP contract. You provide the JSON. |
+| An adapter for another framework | `mcp-tool-choice-test-core` | The counting, thresholds and approved choices. You implement `ToolSource` and `ChoiceModel`. |
+
+Without Spring, with `mcp-tool-choice-test-contract`:
+
+```java
+McpContract approved = McpContract.parse(approvedJson);
+McpContract current = McpContract.parse(currentJson);
+assertThat(current.differencesFrom(approved)).isEmpty();
 ```
 
 ## Goal
