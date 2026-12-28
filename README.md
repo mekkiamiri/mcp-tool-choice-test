@@ -25,7 +25,11 @@ Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract
 | Command | `./mvnw test -Dtoolchoice.mode=record` | `./mvnw test` |
 | What it does | Asks the model several times which tool it picks, and saves its answers. The tools are never executed. | Reads the saved answers, and fails if a tool description, the prompt or the model has changed. |
 
-Without an approved file, replay fails and asks you to record. A failed replay says that something changed, not that the model now chooses worse: record again to find out.
+**Why record at least once?** Replay reads the file that record writes. Without it, there is nothing to compare: replay fails and asks you to record. After that, everyday work and CI only need replay, until you change a tool description, a prompt or the model.
+
+**Why not record in CI when the file is missing?** Because nobody would have reviewed the choices: a wrong choice, or a file deleted by mistake, would pass unnoticed. CI would also need a model key, and pay for it. So CI fails, you record on your machine, review the file and commit it.
+
+A failed replay says that something changed, not that the model now chooses worse: record again to find out.
 
 ## Install with Maven
 
