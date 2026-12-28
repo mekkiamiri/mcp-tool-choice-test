@@ -12,6 +12,15 @@
 
 Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
 
+## Does it call a real LLM?
+
+Yes, but only when you record.
+
+1. **Record**, on your machine: a real model receives the prompt and your tools, several times. Its choices are saved in an approved file. The tools are never executed.
+2. **Replay**, by default and in CI: no model, no key, no cost. The test reads the saved choices, and fails if a tool description has changed.
+
+A failed replay says that something changed, not that the model now chooses worse: record again to find out.
+
 ## Install with Maven
 
 The modules are on Maven Central: no extra repository to declare. Add **one** dependency to your `pom.xml`, the one for your project:
