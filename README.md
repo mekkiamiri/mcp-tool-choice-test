@@ -14,12 +14,18 @@ Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract
 
 ## Does it call a real LLM?
 
-Yes, but only when you record.
+**In record mode, yes. In replay mode, never.** You need both: record once, then replay every time.
 
-1. **Record**, on your machine: a real model receives the prompt and your tools, several times. Its choices are saved in an approved file. The tools are never executed.
-2. **Replay**, by default and in CI: no model, no key, no cost. The test reads the saved choices, and fails if a tool description has changed.
+| | Record | Replay |
+|---|---|---|
+| Calls a real LLM | **Yes** | **No** |
+| Required | Yes, once per test, to create the approved file. Again when you accept a change. | Yes, but automatic: it is the default mode |
+| Where | On your machine only, refused in CI | On your machine and in CI |
+| Model key and cost | Those of your model | None |
+| Command | `./mvnw test -Dtoolchoice.mode=record` | `./mvnw test` |
+| What it does | Asks the model several times which tool it picks, and saves its answers. The tools are never executed. | Reads the saved answers, and fails if a tool description, the prompt or the model has changed. |
 
-A failed replay says that something changed, not that the model now chooses worse: record again to find out.
+Without an approved file, replay fails and asks you to record. A failed replay says that something changed, not that the model now chooses worse: record again to find out.
 
 ## Install with Maven
 
