@@ -20,16 +20,37 @@ Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract
 |---|---|---|
 | Calls a real LLM | **Yes** | **No** |
 | Required | Yes, once per test, to create the approved file. Again when you accept a change. | Yes, but automatic: it is the default mode |
-| Where | On your machine only, refused in CI | On your machine and in CI |
+| Where | On your machine. In CI too, if you allow it: see [below](#call-the-real-model-before-each-deployment) | On your machine and in CI |
 | Model key and cost | Those of your model | None |
 | Command | `./mvnw test -Dtoolchoice.mode=record` | `./mvnw test` |
 | What it does | Asks the model several times which tool it picks, and saves its answers. The tools are never executed. | Reads the saved answers, and fails if a tool description, the prompt or the model has changed. |
 
 **Why record at least once?** Replay reads the file that record writes. Without it, there is nothing to compare: replay fails and asks you to record. After that, everyday work and CI only need replay, until you change a tool description, a prompt or the model.
 
-**Why not record in CI when the file is missing?** Because nobody would have reviewed the choices: a wrong choice, or a file deleted by mistake, would pass unnoticed. CI would also need a model key, and pay for it. So CI fails, you record on your machine, review the file and commit it.
+**Why not create the approved file in CI when it is missing?** Because nobody would have reviewed the choices: a wrong choice, or a file deleted by mistake, would pass unnoticed. CI would also need a model key, and pay for it. So CI fails, you record on your machine, review the file and commit it.
 
 A failed replay says that something changed, not that the model now chooses worse: record again to find out.
+
+### Call the real model before each deployment
+
+Replay simulates the model with its saved answers: fast, free, and run on every pull request. It cannot tell that the real model has started to choose differently. For that, add an integration test step that calls the real model, before each deployment:
+
+```yaml
+- name: tool choice, real model
+  env:
+    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  run: >
+    ./mvnw -B test -Dtest='*ToolChoiceTest'
+    -Dtoolchoice.mode=record
+    -Dtoolchoice.ci=false
+    -Dtoolchoice.dir=target/tool-choice
+```
+
+- `toolchoice.ci=false` allows `record` in CI, where it is refused by default.
+- `toolchoice.dir=target/tool-choice` writes the answers to a temporary folder: the approved files in Git do not change.
+- The step fails when the model picks the right tool less often than the test requires, for example `atLeast(4)` out of 5 trials. Put it before the deployment step, so that a failure stops the deployment.
+
+Adapt the test name and the key to your project. Each test calls the model once per trial.
 
 ## Install with Maven
 
@@ -202,9 +223,9 @@ The `ChatModel` comes from your test, and only `record` needs it. Spring still c
 | `toolchoice.mode` | Calls the model | Writes | On a change |
 |---|---|---|---|
 | `replay` (default, everywhere) | never | `<TestClass>.<method>.received.json` when something changed | fails and names it |
-| `record` (on a workstation, on purpose) | `trials` times | `<TestClass>.<method>.approved.json` (the git diff is the review) | records it, then checks the threshold |
+| `record` (on purpose) | `trials` times | `<TestClass>.<method>.approved.json` (the git diff is the review) | records it, then checks the threshold |
 
-**CI never writes the approved file**: `toolchoice.mode=record` with `CI=true` or `GITHUB_ACTIONS=true` (or `toolchoice.ci=true`) fails at context start with `record is refused under CI`. The received file is still written (it is git-ignored, and the CI workflow keeps it as an artifact).
+**By default, CI never writes the approved file**: `toolchoice.mode=record` with `CI=true` or `GITHUB_ACTIONS=true` (or `toolchoice.ci=true`) fails at context start with `record is refused under CI`. `toolchoice.ci=false` lifts this refusal, to [call the real model before a deployment](#call-the-real-model-before-each-deployment). In replay, the received file is still written (it is git-ignored, and the CI workflow keeps it as an artifact).
 
 Replay compares, entry by entry, the model, the system prompt, each tool, the prompt and the number of trials, and names every difference: `tool 'refund_ticket': description or input schema changed`, `tool 'faq' added`, `tool 'x' removed`, `system prompt changed`, `model changed: a -> b`, `prompt changed`, `trials changed: 3 -> 5`, `no approved entry`. A threshold failure in `record` still writes the file: the measure is the point.
 
