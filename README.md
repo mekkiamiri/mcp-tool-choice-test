@@ -12,28 +12,32 @@
 
 Status: phase 1 "Spring first", `0.1.1`, for Spring AI. The `core` and `contract` modules do not depend on Spring. Java 25, Spring Boot 4.2, Spring AI 2.1 (MCP MODERN, spec `2026-07-28`). Apache-2.0.
 
-## Does it call a real LLM?
+## Three tests: which one calls a real LLM?
 
-**In record mode, yes. In replay mode, never.** You need both: record once, then replay every time.
+As with any backend, separate the tests that isolate the external system, here the LLM, from the integration test that calls it. **Only `record` calls a real LLM.**
 
-| | Record | Replay |
-|---|---|---|
-| Calls a real LLM | **Yes** | **No** |
-| Required | Yes, once per test, to create the approved file. Again when you accept a change. | Yes, but automatic: it is the default mode |
-| Where | On your machine. In CI too, if you allow it: see [below](#call-the-real-model-before-each-deployment) | On your machine and in CI |
-| Model key and cost | Those of your model | None |
-| Command | `./mvnw test -Dtoolchoice.mode=record` | `./mvnw test` |
-| What it does | Asks the model several times which tool it picks, and saves its answers. The tools are never executed. | Reads the saved answers, and fails if a tool description, the prompt or the model has changed. |
+| | 1. Contract | 2. Record | 3. Replay |
+|---|---|---|---|
+| Level | Isolated, no LLM | **Integration, real LLM** | Isolated, the LLM is replaced by its approved answers |
+| The question | What changed in what the model reads? | Does the model pick the right tool today? | Are the approved choices still valid? |
+| You write | A test with `McpContractTester` | A test with `ToolChoiceTester` | Nothing more: the same test as record |
+| Command | `./mvnw test` | `./mvnw test -Dtoolchoice.mode=record` | `./mvnw test` |
+| Key and cost | None | Those of your model | None |
+| In CI | Every pull request | Before each deployment | Every pull request |
 
-**Why record at least once?** Replay reads the file that record writes. Without it, there is nothing to compare: replay fails and asks you to record. After that, everyday work and CI only need replay, until you change a tool description, a prompt or the model.
+**The contract alone is not enough.** It shows that a sentence changed, not whether the model still picks the right tool. Replay does not know either: it says that the approved choices are out of date. Only record asks the model. Run the three in CI.
 
-**Why not create the approved file in CI when it is missing?** Because nobody would have reviewed the choices: a wrong choice, or a file deleted by mistake, would pass unnoticed. CI would also need a model key, and pay for it. So CI fails, you record on your machine, review the file and commit it.
+**Is it a unit test?** Not strictly: contract and replay start a small Spring context, as `@WebMvcTest` does. But they use no network, no key and no model.
 
-A failed replay says that something changed, not that the model now chooses worse: record again to find out.
+**Start by recording.** Contract and replay compare with an approved file that `record` writes. For the contract, recording copies your tool list and needs no model. For the tool choice, it calls the model once per trial. Review the files and commit them: they are your expected values. The MCP tools are never executed.
+
+**When replay fails**, something changed: a tool, the prompt or the model name. It does not mean that the model now chooses worse. Record again to find out.
+
+**Why not let CI create a missing approved file?** Because nobody would have reviewed it: a wrong choice, or a file deleted by mistake, would pass unnoticed.
 
 ### Call the real model before each deployment
 
-Replay simulates the model with its saved answers: fast, free, and run on every pull request. It cannot tell that the real model has started to choose differently. For that, add an integration test step that calls the real model, before each deployment:
+Contract and replay cannot tell that the real model has started to choose differently. Add record as an integration test step before each deployment:
 
 ```yaml
 - name: tool choice, real model
@@ -382,6 +386,14 @@ Read in their code, not only in their READMEs. Each of these does something bett
 | **MCPJam SDK** (TypeScript, MIT) | no, its loop executes the tools | yes, `iterations`, accuracy, recall | traces on their platform | no | no |
 | **cassette4j** (Java, Apache-2.0) | n/a | no | yes, HTTP-level | the replay fails when the request changes, but says "no match" | JUnit 5 |
 | **mcp-tool-choice-test** | yes, an advisor that never executes plus guarded callbacks | `atLeast(k)` + Wilson in the message | approved file per test method | yes | yes, a test slice |
+
+## Inspirations
+
+- **Record and replay**: [VCR](https://github.com/vcr/vcr) (Ruby) and [vcrpy](https://github.com/kevin1024/vcrpy) (Python) record HTTP calls. Here, the choices of the model are recorded, not the HTTP traffic.
+- **Approved files**: [ApprovalTests](https://github.com/approvals/ApprovalTests.Java), including the `.approved` and `.received` names.
+- **The test slice**: `@WebMvcTest`, from Spring Boot.
+
+Pinning MCP tool definitions also exists in other languages, for example [mcp-lock](https://github.com/dragoscv/mcp-lock) (TypeScript).
 
 ## What it is not
 

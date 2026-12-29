@@ -240,11 +240,11 @@ mark { background: var(--marker); color: inherit; padding: 1px 2px; box-decorati
     <div class="lanes">
       <div class="lane record">
         <h3>record</h3>
-        <div class="where">On your workstation, when you change a description</div>
+        <div class="where">Integration, real LLM: on your workstation, then in CI before each deployment</div>
         <ul>
           <li>Calls the real model N times, never runs the tool</li>
           <li>Writes <code>&lt;TestClass&gt;.&lt;method&gt;.approved.json</code></li>
-          <li>The git diff is the review; refused under CI</li>
+          <li>The git diff is the review; in CI, allow it with <code>toolchoice.ci=false</code></li>
         </ul>
 <pre>./mvnw test -Dtoolchoice.mode=record
 git diff src/test/resources/tool-choice</pre>
